@@ -45,6 +45,13 @@ class Member extends Model
         'archived_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Member $member) {
+            $member->user?->delete();
+        });
+    }
+
     public function archivedBy()
     {
         return $this->belongsTo(User::class, 'archived_by');

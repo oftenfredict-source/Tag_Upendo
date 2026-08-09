@@ -214,6 +214,7 @@ class MemberController extends Controller
         $rules = array_merge($rules, MemberRegistrationService::childrenValidationRules());
 
         $validated = $request->validate($rules);
+        MemberRegistrationService::assertPhoneNotAlreadyUsed($validated['phone_number'] ?? null);
         $children = MemberRegistrationService::normalizeChildrenInput($validated);
 
         $validated['is_baptized'] = (bool) $validated['is_baptized'];

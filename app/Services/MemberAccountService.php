@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Member;
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -58,21 +59,30 @@ class MemberAccountService
             $user->update(['email' => $email]);
         }
     }
+
     public static function generateMemberCode(): string
     {
         return DB::transaction(function () {
             $year = (int) now()->format('Y');
+            $pattern = 'TU%-'.$year;
             $maxSequence = 0;
 
-            Member::whereNotNull('member_code')
-                ->where('member_code', 'like', 'TU%-' . $year)
+            $codes = Member::whereNotNull('member_code')
+                ->where('member_code', 'like', $pattern)
                 ->lockForUpdate()
                 ->pluck('member_code')
-                ->each(function (string $code) use (&$maxSequence, $year) {
-                    if (preg_match('/^TU(\d+)-' . preg_quote((string) $year, '/') . '$/', $code, $matches)) {
-                        $maxSequence = max($maxSequence, (int) $matches[1]);
-                    }
-                });
+                ->concat(
+                    User::whereNotNull('username')
+                        ->where('username', 'like', $pattern)
+                        ->lockForUpdate()
+                        ->pluck('username')
+                );
+
+            $codes->each(function (string $code) use (&$maxSequence, $year) {
+                if (preg_match('/^TU(\d+)-'.preg_quote((string) $year, '/').'$/', $code, $matches)) {
+                    $maxSequence = max($maxSequence, (int) $matches[1]);
+                }
+            });
 
             $next = $maxSequence + 1;
             $sequence = $next <= 999
@@ -81,6 +91,11 @@ class MemberAccountService
 
             return "TU{$sequence}-{$year}";
         });
+    }
+
+    public static function isLoginCodeTaken(string $code): bool
+    {
+        return User::where('username', $code)->exists();
     }
 
     public static function extractLastName(string $fullName): string
@@ -102,36 +117,60 @@ class MemberAccountService
             return null;
         }
 
-        if (! $member->member_code) {
-            $member->update(['member_code' => self::generateMemberCode()]);
-            $member->refresh();
-        }
-
         if (User::where('member_id', $member->id)->exists()) {
             return null;
         }
 
         $plainPassword = self::defaultPassword($member->name);
-        $memberCode = $member->member_code;
 
-        User::create([
-            'name' => $member->name,
-            'username' => $memberCode,
-            'email' => self::resolveUserEmail($member),
-            'password' => Hash::make($plainPassword),
-            'role' => 'member',
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $this->ensureUniqueMemberCode($member);
+            $memberCode = $member->member_code;
+
+            try {
+                User::create([
+                    'name' => $member->name,
+                    'username' => $memberCode,
+                    'email' => self::resolveUserEmail($member),
+                    'password' => Hash::make($plainPassword),
+                    'role' => 'member',
+                    'member_id' => $member->id,
+                ]);
+
+                $account = [
+                    'name' => $member->name,
+                    'member_code' => $memberCode,
+                    'password' => $plainPassword,
+                ];
+
+                $this->sendWelcomeSms($member, $account);
+
+                return $account;
+            } catch (UniqueConstraintViolationException $e) {
+                Log::warning('[MemberAccountService] Username collision while provisioning', [
+                    'member_id' => $member->id,
+                    'username' => $memberCode,
+                    'attempt' => $attempt + 1,
+                ]);
+
+                $member->update(['member_code' => self::generateMemberCode()]);
+                $member->refresh();
+            }
+        }
+
+        Log::error('[MemberAccountService] Could not provision unique login', [
             'member_id' => $member->id,
         ]);
 
-        $account = [
-            'name' => $member->name,
-            'member_code' => $memberCode,
-            'password' => $plainPassword,
-        ];
+        return null;
+    }
 
-        $this->sendWelcomeSms($member, $account);
-
-        return $account;
+    protected function ensureUniqueMemberCode(Member $member): void
+    {
+        if (! $member->member_code || self::isLoginCodeTaken($member->member_code)) {
+            $member->update(['member_code' => self::generateMemberCode()]);
+            $member->refresh();
+        }
     }
 
     /** @param array{name: string, member_code: string, password: string} $account */

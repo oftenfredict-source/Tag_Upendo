@@ -294,18 +294,108 @@ class MemberRegistrationService
             $validated['spouse_mode'] = 'new';
         }
 
-        $request = MemberRegistrationRequest::create([
-            'registration_link_id' => $link->id,
-            'status' => 'pending',
-            'payload' => $validated,
-            'applicant_name' => $validated['name'],
-            'applicant_phone' => $validated['phone_number'] ?? null,
-            'applicant_email' => $validated['email'] ?? null,
-        ]);
+        $lockName = 'member_reg_'.substr(
+            self::phoneMatchKey($validated['phone_number'] ?? null)
+                ?: md5(strtolower((string) ($validated['name'] ?? ''))),
+            0,
+            32
+        );
 
-        $link->increment('uses_count');
+        $locked = (int) (DB::selectOne('SELECT GET_LOCK(?, 10) AS l', [$lockName])->l ?? 0);
+        if ($locked !== 1) {
+            throw ValidationException::withMessages([
+                'phone_number' => __('Your registration is already being submitted. Please wait a moment and try again.'),
+            ]);
+        }
 
-        return $request;
+        try {
+            $this->assertNoDuplicatePublicRegistration($validated);
+
+            return DB::transaction(function () use ($link, $validated) {
+                $request = MemberRegistrationRequest::create([
+                    'registration_link_id' => $link->id,
+                    'status' => 'pending',
+                    'payload' => $validated,
+                    'applicant_name' => $validated['name'],
+                    'applicant_phone' => $validated['phone_number'] ?? null,
+                    'applicant_email' => $validated['email'] ?? null,
+                ]);
+
+                $link->increment('uses_count');
+
+                return $request;
+            });
+        } finally {
+            DB::select('SELECT RELEASE_LOCK(?) AS r', [$lockName]);
+        }
+    }
+
+    public function assertNoDuplicatePublicRegistration(array $validated): void
+    {
+        $phone = $validated['phone_number'] ?? null;
+        $email = $validated['email'] ?? null;
+
+        if (filled($phone) && $this->pendingRequestExistsForPhone($phone)) {
+            throw ValidationException::withMessages([
+                'phone_number' => __('A registration with this phone number is already pending review. Please wait for approval.'),
+            ]);
+        }
+
+        if (filled($email) && $this->pendingRequestExistsForEmail($email)) {
+            throw ValidationException::withMessages([
+                'email' => __('A registration with this email is already pending review. Please wait for approval.'),
+            ]);
+        }
+
+        self::assertPhoneNotAlreadyUsed($phone);
+    }
+
+    public static function assertPhoneNotAlreadyUsed(?string $phone, ?int $ignoreMemberId = null): void
+    {
+        if (! filled($phone) || ! self::phoneMatchKey($phone)) {
+            return;
+        }
+
+        $exists = Member::active()
+            ->where('phone_number', 'like', '%'.self::phoneMatchKey($phone).'%')
+            ->when($ignoreMemberId, fn ($q) => $q->where('id', '!=', $ignoreMemberId))
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'phone_number' => __('This phone number is already registered as a church member.'),
+            ]);
+        }
+    }
+
+    protected function pendingRequestExistsForPhone(string $phone): bool
+    {
+        $key = self::phoneMatchKey($phone);
+        if ($key === '') {
+            return false;
+        }
+
+        return MemberRegistrationRequest::where('status', 'pending')
+            ->where('applicant_phone', 'like', '%'.$key.'%')
+            ->exists();
+    }
+
+    protected function pendingRequestExistsForEmail(string $email): bool
+    {
+        return MemberRegistrationRequest::where('status', 'pending')
+            ->whereRaw('LOWER(applicant_email) = ?', [strtolower(trim($email))])
+            ->exists();
+    }
+
+    public static function phoneMatchKey(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        return strlen($digits) >= 9 ? substr($digits, -9) : $digits;
     }
 
     /** @return array{member: Member, accounts: array<int, array<string, string>>} */

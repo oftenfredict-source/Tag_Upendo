@@ -986,6 +986,7 @@
         if (currentStep > 1) showStep(currentStep - 1);
     });
 
+    var submitting = false;
     form.addEventListener('submit', function (e) {
         for (var s = 1; s <= 4; s++) {
             if (!validateStep(s)) {
@@ -994,6 +995,13 @@
                 return;
             }
         }
+        if (submitting) {
+            e.preventDefault();
+            return;
+        }
+        submitting = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> ' + @json(__('Submitting...'));
     });
 
     showStep(currentStep);
