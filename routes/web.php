@@ -116,7 +116,7 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::get('attendance/{service}/collect', [AttendanceController::class, 'collect'])->name('attendance.collect');
             Route::post('attendance/{service}/collect', [AttendanceController::class, 'saveCollect'])->name('attendance.collect.save');
 
-            Route::resource('departments', DepartmentController::class)->only(['index', 'store']);
+            Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update', 'destroy']);
             Route::post('departments/{department}/assign-member', [DepartmentController::class, 'assignMember'])->name('departments.assign-member');
 
             Route::get('api-sms-logs', fn () => redirect()->route('settings.index', ['tab' => 'sms']))->name('api-sms-logs.index');
