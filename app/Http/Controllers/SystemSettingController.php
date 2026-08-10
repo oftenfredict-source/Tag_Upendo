@@ -39,7 +39,11 @@ class SystemSettingController extends Controller
             $smsBalance = $smsService->getBalance();
         }
 
-        $users = User::with('member')->latest()->paginate(10, ['*'], 'users_page')->withQueryString();
+        $users = User::with(['member.leadershipRoles'])
+            ->staffOrLeaders()
+            ->latest()
+            ->paginate(10, ['*'], 'users_page')
+            ->withQueryString();
 
         $pastorMembers = Member::pastors()->orderBy('name')->get(['id', 'name', 'phone_number']);
         $secretaryMembers = Member::secretaries()->orderBy('name')->get(['id', 'name', 'phone_number']);
@@ -178,6 +182,30 @@ class SystemSettingController extends Controller
             ->with('success', __('User created! Temporary password: :password — Please share with the user and ask them to change it.', [
                 'password' => $plainPassword,
             ]));
+    }
+
+    public function destroyUser(User $user)
+    {
+        if ($user->id === auth()->id()) {
+            return redirect()
+                ->route('settings.index', ['tab' => 'users'])
+                ->with('error', __('You cannot delete your own account.'));
+        }
+
+        if ($user->isAdmin() && User::where('role', 'admin')->count() <= 1) {
+            return redirect()
+                ->route('settings.index', ['tab' => 'users'])
+                ->with('error', __('You cannot delete the last administrator account.'));
+        }
+
+        $name = $user->name;
+
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->delete();
+
+        return redirect()
+            ->route('settings.index', ['tab' => 'users'])
+            ->with('success', __('User :name has been deleted. The linked member record was kept.', ['name' => $name]));
     }
 
     public function destroySession(Request $request, string $session)

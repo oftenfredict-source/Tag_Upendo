@@ -267,7 +267,16 @@
                                                 data-name="{{ $member->name }}">
                                                 <i class="fa fa-archive"></i>
                                             </button>
-                                        @else
+                                        @endif
+                                        <form action="{{ route('members.destroy', $member) }}" method="POST" class="d-inline"
+                                            onsubmit="return confirm(@json(__('Permanently delete :name? This cannot be undone.', ['name' => $member->name]));">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('Delete') }}">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </form>
+                                        @if($showArchived)
                                             <form action="{{ route('members.restore', $member) }}" method="POST" class="d-inline"
                                                 onsubmit="return confirm(@json(__('Restore this member to the active list?')));">
                                                 @csrf

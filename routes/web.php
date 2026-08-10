@@ -96,6 +96,7 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::put('members/{member}', [MemberController::class, 'update'])->name('members.update');
             Route::post('members/{member}/archive', [MemberController::class, 'archive'])->name('members.archive');
             Route::post('members/{member}/restore', [MemberController::class, 'restore'])->name('members.restore');
+            Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
             Route::post('members/{member}/generate-password', [MemberController::class, 'generatePassword'])->name('members.generate-password');
             Route::get('members-search', [MemberController::class, 'search'])->name('members.search');
             Route::post('members/{member}/link-spouse', [MemberController::class, 'linkSpouse'])->name('members.link-spouse');
@@ -164,6 +165,7 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::get('settings', [SystemSettingController::class, 'index'])->name('settings.index');
             Route::put('settings', [SystemSettingController::class, 'update'])->name('settings.update');
             Route::post('settings/users', [SystemSettingController::class, 'storeUser'])->name('settings.users.store');
+            Route::delete('settings/users/{user}', [SystemSettingController::class, 'destroyUser'])->name('settings.users.destroy');
             Route::delete('settings/sessions/{session}', [SystemSettingController::class, 'destroySession'])->name('settings.sessions.destroy');
         });
     });

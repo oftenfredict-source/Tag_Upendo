@@ -35,6 +35,14 @@ class User extends Authenticatable
         return $this->belongsTo(Member::class);
     }
 
+    public function scopeStaffOrLeaders($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereIn('role', ['admin', 'pastor', 'secretary'])
+                ->orWhereHas('member.leadershipRoles');
+        });
+    }
+
     public function isAdmin(): bool
     {
         return ($this->role ?? 'admin') === 'admin';

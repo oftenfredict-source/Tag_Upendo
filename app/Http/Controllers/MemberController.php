@@ -643,6 +643,10 @@ class MemberController extends Controller
 
     public function destroy(Member $member)
     {
+        if ($member->user && $member->user->id === auth()->id()) {
+            return back()->with('error', __('You cannot delete your own member profile.'));
+        }
+
         $name = $member->name;
 
         if ($member->spouse) {
@@ -653,9 +657,11 @@ class MemberController extends Controller
 
         $member->delete();
 
+        ActivityLogger::log('member.delete', __('Deleted member: :name', ['name' => $name]));
+
         return redirect()
             ->route('members.index')
-            ->with('success', "Mwanachama {$name} amefutwa kwenye mfumo.");
+            ->with('success', __('Member :name has been deleted.', ['name' => $name]));
     }
 
     public function search(Request $request)

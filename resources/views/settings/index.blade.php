@@ -363,7 +363,8 @@
                                     </form>
                                 </div>
                                 <div class="col-md-7">
-                                    <h4 class="mb-3"><i class="fa fa-users"></i> {{ __('Existing users') }}</h4>
+                                    <h4 class="mb-1"><i class="fa fa-users"></i> {{ __('Existing users') }}</h4>
+                                    <p class="text-muted small mb-3">{{ __('Only administrators and church leaders are listed here. Regular members are managed from the Members page.') }}</p>
                                     <div class="table-responsive">
                                         <table class="table table-hover table-bordered mb-0">
                                             <thead class="thead-light">
@@ -373,6 +374,7 @@
                                                     <th>{{ __('Role') }}</th>
                                                     <th>{{ __('Linked member') }}</th>
                                                     <th>{{ __('Joined date') }}</th>
+                                                    <th>{{ __('Actions') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -380,13 +382,35 @@
                                                     <tr>
                                                         <td><strong>{{ $user->name }}</strong></td>
                                                         <td>{{ $user->email ?: '—' }}</td>
-                                                        <td><span class="badge badge-{{ $user->isPastor() ? 'info' : ($user->isSecretary() ? 'secondary' : 'primary') }}">{{ $user->roleLabel() }}</span></td>
+                                                        <td>
+                                                            <span class="badge badge-{{ $user->isPastor() ? 'info' : ($user->isSecretary() ? 'secondary' : ($user->isAdmin() ? 'primary' : 'warning')) }}">{{ $user->roleLabel() }}</span>
+                                                            @if($user->member?->leadershipRoles?->isNotEmpty() && ! $user->isAdmin())
+                                                                <br><small class="text-muted">{{ $user->member->leadershipRolesLabel() }}</small>
+                                                            @endif
+                                                        </td>
                                                         <td>{{ $user->member?->name ?? '—' }}</td>
                                                         <td>{{ $user->created_at->format('Y-m-d') }}</td>
+                                                        <td class="text-nowrap">
+                                                            @if($user->member_id)
+                                                                <a href="{{ route('members.show', $user->member_id) }}" class="btn btn-sm btn-primary" title="{{ __('View') }}">
+                                                                    <i class="fa fa-eye"></i>
+                                                                </a>
+                                                            @endif
+                                                            @if($user->id !== auth()->id())
+                                                                <form action="{{ route('settings.users.destroy', $user) }}" method="POST" class="d-inline"
+                                                                    onsubmit="return confirm(@json(__('Delete this user account? The linked member record will be kept.')));">
+                                                                    @csrf
+                                                                    @method('DELETE')
+                                                                    <button type="submit" class="btn btn-sm btn-danger" title="{{ __('Delete') }}">
+                                                                        <i class="fa fa-trash"></i>
+                                                                    </button>
+                                                                </form>
+                                                            @endif
+                                                        </td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="5" class="text-center text-muted py-3">{{ __('No users yet.') }}</td>
+                                                        <td colspan="6" class="text-center text-muted py-3">{{ __('No staff or leader accounts yet.') }}</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>

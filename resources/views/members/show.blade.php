@@ -21,6 +21,9 @@
     @if(session('success'))
         <div class="alert alert-success d-none" data-session-flash>{{ session('success') }}</div>
     @endif
+    @if(session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
 
     @if(session('new_member_accounts'))
         <div class="d-none" data-session-flash></div>
@@ -65,6 +68,19 @@
                 <a href="{{ route('members.edit', $member) }}" class="btn btn-info">
                     <i class="fa fa-pencil"></i> {{ __('Edit') }}
                 </a>
+                <button type="button" class="btn btn-secondary" data-toggle="modal" data-target="#archiveMemberModal">
+                    <i class="fa fa-archive"></i> {{ __('Archive') }}
+                </button>
+            @endif
+            @if(auth()->user()->isAdmin())
+                <form action="{{ route('members.destroy', $member) }}" method="POST" class="d-inline"
+                    onsubmit="return confirm(@json(__('Permanently delete :name? This cannot be undone.', ['name' => $member->name]));">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa fa-trash"></i> {{ __('Delete') }}
+                    </button>
+                </form>
             @endif
             @if(auth()->user()->isAdmin() && !$member->parent_id && !$member->isArchived())
                 <a href="{{ route('follow-ups.create', $member) }}" class="btn btn-info">
@@ -471,5 +487,38 @@
                 </div>
             </div>
         </div>
+    @endif
+
+    @if(auth()->user()->isAdmin() && !$member->isArchived())
+    <div class="modal fade" id="archiveMemberModal" tabindex="-1" role="dialog" aria-labelledby="archiveMemberModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form action="{{ route('members.archive', $member) }}" method="POST">
+                    @csrf
+                    <div class="modal-header bg-secondary text-white">
+                        <h5 class="modal-title" id="archiveMemberModalLabel">
+                            <i class="fa fa-archive"></i> {{ __('Archive member') }}
+                        </h5>
+                        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3">{{ __('Archive member instead of deleting. The record is kept and can be restored later.') }}</p>
+                        <p class="mb-3"><strong>{{ $member->name }}</strong></p>
+                        <div class="form-group mb-0">
+                            <label class="control-label">{{ __('Archive reason') }} <span class="text-danger">*</span></label>
+                            <textarea name="archive_reason" class="form-control" rows="4" required
+                                placeholder="{{ __('Why is this member being archived?') }}">{{ old('archive_reason') }}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-dismiss="modal">{{ __('Cancel') }}</button>
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fa fa-archive"></i> {{ __('Archive member') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
     @endif
 @endsection
