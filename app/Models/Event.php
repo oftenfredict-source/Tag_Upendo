@@ -72,6 +72,19 @@ class Event extends Model
         return self::serviceTypes()[$value] ?? $value;
     }
 
+    public static function calendarTypeLabel(?string $value): string
+    {
+        return match ($value) {
+            'First Service (Sunday)' => 'Ibada ya Kwanza',
+            'Second Service (Sunday)' => 'Ibada ya Pili',
+            'Sunday Service' => 'Ibada ya Jumapili',
+            'Mid-week Service' => 'Ibada ya Wiki',
+            'Prayer Meeting' => 'Maombi',
+            'Special Event' => 'Tukio Maalum',
+            default => $value ?: 'Ibada',
+        };
+    }
+
     public function color(): string
     {
         return self::types()[$this->event_type]['color'] ?? '#607d8b';
@@ -183,48 +196,55 @@ class Event extends Model
         $primary = $sessions->first();
 
         $earliest = $sessions->min('start_at');
-        $latestEnd = $sessions
-            ->map(fn (Event $s) => $s->end_at ?? $s->start_at)
-            ->max();
-
         $sessionCount = $sessions->count();
-        $theme = $primary->theme;
-        $title = $theme ?: ($sessionCount > 1 ? 'Ibada ya Jumapili' : ($primary->service_type ?: $primary->title));
+        $theme = trim((string) $primary->theme);
+
+        $isSunday = $sessions->contains(function (Event $s) {
+            $type = (string) $s->service_type;
+
+            return str_contains($type, 'Sunday') || $type === 'Sunday Service';
+        });
 
         if ($sessionCount > 1) {
             $times = $sessions->map(function (Event $s) {
                 $label = str_contains((string) $s->service_type, 'Second') ? '2nd' : (str_contains((string) $s->service_type, 'First') ? '1st' : '');
                 $t = $s->start_at->format('g:ia');
 
-                return trim($label . ' ' . $t);
+                return trim($label.' '.$t);
             })->implode(' · ');
-            $title = $theme ? ($theme . ' (' . $times . ')') : ('Ibada (' . $times . ')');
-        } elseif ($theme && $primary->service_type) {
+            $title = $theme !== '' ? $theme.' ('.$times.')' : 'Ibada ya Jumapili ('.$times.')';
+        } elseif ($theme !== '') {
             $title = $theme;
+        } elseif ($isSunday) {
+            $title = 'Ibada ya Jumapili';
+        } else {
+            $title = self::calendarTypeLabel($primary->service_type);
+            if ($title === ($primary->service_type ?: 'Ibada') && filled($primary->title) && $primary->title !== $primary->service_type) {
+                $title = $primary->title;
+            }
         }
 
         return [
-            'id' => 'grp-' . ($primary->service_group_id ?: $primary->id),
+            'id' => 'grp-'.($primary->service_group_id ?: $primary->id),
             'title' => $title,
-            'start' => $earliest->toIso8601String(),
-            'end' => $latestEnd?->toIso8601String(),
-            'allDay' => false,
+            'start' => $earliest->toDateString(),
+            'allDay' => true,
             'color' => $primary->color(),
             'extendedProps' => [
                 'source' => 'event',
                 'eventId' => $primary->id,
                 'serviceGroupId' => $primary->service_group_id,
                 'title' => $primary->title,
-                'theme' => $theme,
+                'theme' => $primary->theme,
                 'leader' => $primary->leader,
                 'eventType' => $primary->event_type,
                 'serviceType' => $sessionCount > 1 ? 'Sunday Service' : $primary->service_type,
                 'sessionCount' => $sessionCount,
                 'location' => $primary->location,
                 'description' => $primary->description,
-                'allDay' => false,
+                'allDay' => true,
                 'startAt' => $earliest->toIso8601String(),
-                'endAt' => $latestEnd?->toIso8601String(),
+                'endAt' => $sessions->map(fn (Event $s) => $s->end_at ?? $s->start_at)->max()?->toIso8601String(),
                 'hasAttendance' => $sessions->contains(fn (Event $s) => (bool) $s->church_service_id),
             ],
         ];

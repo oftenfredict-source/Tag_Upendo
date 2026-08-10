@@ -25,22 +25,18 @@ class CalendarController extends Controller
 
     public function feed(Request $request)
     {
-        $start = Carbon::parse($request->input('start', now()->startOfMonth()));
-        $end = Carbon::parse($request->input('end', now()->endOfMonth()));
+        $startDate = Carbon::parse($request->input('start', now()->startOfMonth()))->toDateString();
+        $endDate = Carbon::parse($request->input('end', now()->endOfMonth()))->toDateString();
 
-        $events = Event::where('start_at', '<=', $end)
-            ->where(function ($q) use ($start) {
-                $q->where('end_at', '>=', $start)
-                    ->orWhere(function ($q2) use ($start) {
-                        $q2->whereNull('end_at')->where('start_at', '>=', $start);
-                    });
-            })
+        $events = Event::query()
+            ->whereDate('start_at', '>=', $startDate)
+            ->whereDate('start_at', '<=', $endDate)
             ->orderBy('start_at')
             ->get();
 
         // One calendar card per service group (First+Second = one ibada)
         $grouped = $events
-            ->groupBy(fn (Event $e) => $e->service_group_id ?: 'solo-' . $e->id)
+            ->groupBy(fn (Event $e) => filled($e->service_group_id) ? $e->service_group_id : 'solo-'.$e->id)
             ->map(fn ($sessions) => Event::toGroupedCalendarEntry($sessions))
             ->values();
 
@@ -48,14 +44,16 @@ class CalendarController extends Controller
         $linkedAttendanceIds = $events->pluck('church_service_id')->filter()->unique()->all();
 
         $attendanceServices = ChurchService::withCount('attendances')
-            ->whereDate('service_date', '>=', $start->toDateString())
-            ->whereDate('service_date', '<=', $end->toDateString())
+            ->whereDate('service_date', '>=', $startDate)
+            ->whereDate('service_date', '<=', $endDate)
             ->when($linkedAttendanceIds, fn ($q) => $q->whereNotIn('id', $linkedAttendanceIds))
             ->get()
             ->map(function (ChurchService $service) {
                 return [
                     'id' => 'cs-' . $service->id,
-                    'title' => '📋 ' . $service->displayName() . ' (' . $service->attendances_count . ')',
+                    'title' => '📋 ' . Event::calendarTypeLabel($service->title ?: $service->service_type)
+                        . ($service->leader ? ' — '.$service->leader : '')
+                        . ' ('.$service->attendances_count.')',
                     'start' => $service->service_date->format('Y-m-d'),
                     'allDay' => true,
                     'color' => '#28a745',
@@ -90,7 +88,9 @@ class CalendarController extends Controller
         }
 
         $validated = $this->normalizeEventPayload($request, $validated);
-        $validated['service_group_id'] = $validated['service_group_id'] ?? (string) Str::uuid();
+        $validated['service_group_id'] = filled($validated['service_group_id'] ?? null)
+            ? $validated['service_group_id']
+            : (string) Str::uuid();
         $event = Event::create($validated);
 
         if ($request->wantsJson()) {
@@ -227,16 +227,17 @@ class CalendarController extends Controller
         $base = $this->sharedServiceAttributes($request, $validated);
         $groupId = (string) Str::uuid();
 
+        $theme = $base['theme'] ?? null;
         $sessions = [
             [
                 'service_type' => 'First Service (Sunday)',
-                'title' => 'First Service (Sunday)',
+                'title' => $theme ?: 'Ibada ya Kwanza',
                 'start_at' => Carbon::parse($date . ' ' . $firstStart),
                 'end_at' => Carbon::parse($date . ' ' . $firstEnd),
             ],
             [
                 'service_type' => 'Second Service (Sunday)',
-                'title' => 'Second Service (Sunday)',
+                'title' => $theme ?: 'Ibada ya Pili',
                 'start_at' => Carbon::parse($date . ' ' . $secondStart),
                 'end_at' => Carbon::parse($date . ' ' . $secondEnd),
             ],

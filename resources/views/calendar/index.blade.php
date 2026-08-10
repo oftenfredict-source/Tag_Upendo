@@ -699,6 +699,7 @@
         },
         height: 'auto',
         locale: 'en',
+        timeZone: 'Africa/Dar_es_Salaam',
         firstDay: 0,
         selectable: true,
         editable: false,
