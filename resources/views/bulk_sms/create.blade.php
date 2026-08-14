@@ -55,7 +55,7 @@
             <label class="control-label">Select Member(s)</label>
             <select class="form-control" name="member_ids[]" multiple style="height: 150px;">
               @foreach($members as $m)
-                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->phone_number }})</option>
+                <option value="{{ $m->id }}">{{ $m->selectOptionLabel() }}</option>
               @endforeach
             </select>
             <small class="form-text text-muted">Hold Ctrl (or Cmd on Mac) to select multiple members.</small>

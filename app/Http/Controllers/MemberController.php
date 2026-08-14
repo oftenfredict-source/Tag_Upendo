@@ -389,7 +389,7 @@ class MemberController extends Controller
                 'parent_id' => $parent->id,
                 'guardian_name' => null,
                 'guardian_phone' => null,
-                'phone_number' => $parent->phone_number,
+                'phone_number' => null,
                 'residence_mkoa' => $parent->residence_mkoa,
                 'residence_wilaya' => $parent->residence_wilaya,
                 'address' => $parent->address,
@@ -415,7 +415,7 @@ class MemberController extends Controller
             'parent_id' => null,
             'guardian_name' => $validated['guardian_name'],
             'guardian_phone' => $validated['guardian_phone'],
-            'phone_number' => $validated['guardian_phone'],
+            'phone_number' => null,
             'emergency_contact_name' => $validated['guardian_name'],
             'emergency_contact_phone' => $validated['guardian_phone'],
         ]));

@@ -173,7 +173,7 @@ class MemberRegistrationService
                 'gender' => $child['gender'] ?? null,
                 'date_of_birth' => $child['date_of_birth'] ?? null,
                 'parent_id' => $parent->id,
-                'phone_number' => $parent->phone_number,
+                'phone_number' => null,
                 'residence_mkoa' => $parent->residence_mkoa,
                 'residence_wilaya' => $parent->residence_wilaya,
                 'address' => $parent->address,

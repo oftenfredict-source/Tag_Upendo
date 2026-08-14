@@ -185,7 +185,7 @@
                             <tbody>
                                 <tr>
                                     <td>Simu</td>
-                                    <td>{{ $member->phone_number }} <span class="badge badge-secondary">ya mzazi</span></td>
+                                    <td>{{ $member->guardianDisplayPhone() ?? '—' }} <span class="badge badge-secondary">ya mzazi</span></td>
                                 </tr>
                                 <tr>
                                     <td>Idara</td>

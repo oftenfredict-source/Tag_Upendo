@@ -12,7 +12,13 @@ class BulkSmsController extends Controller
     public function create()
     {
         $departments = \App\Models\Department::orderBy('name')->get();
-        $members = \App\Models\Member::orderBy('name')->get();
+        $members = Member::adultMembers()
+            ->active()
+            ->whereNotNull('phone_number')
+            ->where('phone_number', '!=', '')
+            ->orderBy('name')
+            ->get(['id', 'name', 'phone_number', 'parent_id', 'date_of_birth', 'guardian_name']);
+
         return view('bulk_sms.create', compact('departments', 'members'));
     }
 
@@ -32,7 +38,10 @@ class BulkSmsController extends Controller
             'message' => 'required|string|max:1000',
         ]);
 
-        $query = Member::query()->whereNotNull('phone_number')->where('phone_number', '!=', '');
+        $query = Member::query()
+            ->adultMembers()
+            ->whereNotNull('phone_number')
+            ->where('phone_number', '!=', '');
 
         if ($validated['target'] === 'department' && ! empty($validated['department_id'])) {
             $query->where('department_id', $validated['department_id']);

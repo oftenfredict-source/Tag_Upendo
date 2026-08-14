@@ -192,6 +192,22 @@ class Member extends Model
         return $this->guardian_phone;
     }
 
+    public function ownPhoneNumber(): ?string
+    {
+        if ($this->isChild()) {
+            return null;
+        }
+
+        return filled($this->phone_number) ? $this->phone_number : null;
+    }
+
+    public function selectOptionLabel(): string
+    {
+        $phone = $this->ownPhoneNumber();
+
+        return $phone ? "{$this->name} ({$phone})" : $this->name;
+    }
+
     public function hasSpouse(): bool
     {
         return $this->spouse_id !== null;
