@@ -2,11 +2,14 @@
 
 use App\Models\Member;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
     public function up(): void
     {
+        DB::statement('ALTER TABLE members MODIFY phone_number VARCHAR(255) NULL');
+
         Member::query()
             ->whereNotNull('phone_number')
             ->where(function ($query) {
@@ -25,6 +28,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Phone numbers copied from parents cannot be restored reliably.
+        DB::table('members')
+            ->whereNull('phone_number')
+            ->update(['phone_number' => '']);
+
+        DB::statement('ALTER TABLE members MODIFY phone_number VARCHAR(255) NOT NULL');
     }
 };
