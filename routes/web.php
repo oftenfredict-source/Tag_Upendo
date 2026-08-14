@@ -165,6 +165,7 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::get('settings', [SystemSettingController::class, 'index'])->name('settings.index');
             Route::put('settings', [SystemSettingController::class, 'update'])->name('settings.update');
             Route::post('settings/users', [SystemSettingController::class, 'storeUser'])->name('settings.users.store');
+            Route::put('settings/users/{user}', [SystemSettingController::class, 'updateUser'])->name('settings.users.update');
             Route::delete('settings/users/{user}', [SystemSettingController::class, 'destroyUser'])->name('settings.users.destroy');
             Route::delete('settings/sessions/{session}', [SystemSettingController::class, 'destroySession'])->name('settings.sessions.destroy');
         });

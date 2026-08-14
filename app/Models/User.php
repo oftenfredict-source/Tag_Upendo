@@ -16,6 +16,7 @@ class User extends Authenticatable
         'username',
         'password',
         'role',
+        'has_admin_access',
         'member_id',
     ];
 
@@ -28,6 +29,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'member_id' => 'integer',
+        'has_admin_access' => 'boolean',
     ];
 
     public function member()
@@ -43,9 +45,14 @@ class User extends Authenticatable
         });
     }
 
+    public function hasAdminAccess(): bool
+    {
+        return $this->role === 'admin' || (bool) $this->has_admin_access;
+    }
+
     public function isAdmin(): bool
     {
-        return ($this->role ?? 'admin') === 'admin';
+        return $this->hasAdminAccess();
     }
 
     public function isPastor(): bool
@@ -131,9 +138,9 @@ class User extends Authenticatable
         return $this->isMember() ? 'dashboard' : 'my.portal';
     }
 
-    public function roleLabel(): string
+    public function churchRoleLabel(): string
     {
-        if ($this->isAdmin()) {
+        if ($this->role === 'admin') {
             return __('Administrator');
         }
 
@@ -145,6 +152,22 @@ class User extends Authenticatable
             return __('Secretary');
         }
 
+        $leaderRoles = $this->member?->leadershipRolesLabel();
+        if (filled($leaderRoles)) {
+            return $leaderRoles;
+        }
+
         return __('Member');
+    }
+
+    public function roleLabel(): string
+    {
+        $label = $this->churchRoleLabel();
+
+        if ($this->role !== 'admin' && $this->has_admin_access) {
+            return $label.' · '.__('Admin access');
+        }
+
+        return $label;
     }
 }

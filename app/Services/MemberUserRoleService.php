@@ -12,7 +12,7 @@ class MemberUserRoleService
     {
         $user = User::where('member_id', $member->id)->first();
 
-        if (! $user || $user->isAdmin()) {
+        if (! $user || $user->role === 'admin') {
             return;
         }
 

@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Member;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -165,16 +166,20 @@ class SystemSettingController extends Controller
             'email' => 'required|string|email|max:255|unique:users',
             'role' => 'required|in:admin,pastor,secretary',
             'member_id' => 'nullable|exists:members,id|required_if:role,pastor|required_if:role,secretary',
+            'has_admin_access' => 'nullable|boolean',
         ]);
 
         $plainPassword = Str::random(10);
+        $role = $validated['role'];
+        $hasAdminAccess = $role === 'admin' ? true : $request->boolean('has_admin_access');
 
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($plainPassword),
-            'role' => $validated['role'],
-            'member_id' => in_array($validated['role'], ['pastor', 'secretary'], true) ? $validated['member_id'] : null,
+            'role' => $role,
+            'has_admin_access' => $hasAdminAccess,
+            'member_id' => in_array($role, ['pastor', 'secretary'], true) ? $validated['member_id'] : null,
         ]);
 
         return redirect()
@@ -182,6 +187,44 @@ class SystemSettingController extends Controller
             ->with('success', __('User created! Temporary password: :password — Please share with the user and ask them to change it.', [
                 'password' => $plainPassword,
             ]));
+    }
+
+    public function updateUser(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'role' => 'required|in:admin,pastor,secretary,member',
+            'has_admin_access' => 'nullable|boolean',
+        ]);
+
+        $role = $validated['role'];
+        $hasAdminAccess = $role === 'admin' ? true : $request->boolean('has_admin_access');
+        $willBeAdmin = $role === 'admin' || $hasAdminAccess;
+
+        if ($user->isAdmin() && ! $willBeAdmin && $this->adminAccountCount() <= 1) {
+            return redirect()
+                ->route('settings.index', ['tab' => 'users'])
+                ->with('error', __('You cannot remove admin access from the last administrator account.'));
+        }
+
+        if (in_array($role, ['pastor', 'secretary'], true) && ! $user->member_id) {
+            return redirect()
+                ->route('settings.index', ['tab' => 'users'])
+                ->with('error', __('Link this account to a member profile before assigning pastor or secretary.'));
+        }
+
+        $user->update([
+            'role' => $role,
+            'has_admin_access' => $hasAdminAccess,
+        ]);
+
+        ActivityLogger::log(
+            'user.permissions',
+            __('Updated permissions for :name', ['name' => $user->name])
+        );
+
+        return redirect()
+            ->route('settings.index', ['tab' => 'users'])
+            ->with('success', __('Permissions updated for :name.', ['name' => $user->name]));
     }
 
     public function destroyUser(User $user)
@@ -192,7 +235,7 @@ class SystemSettingController extends Controller
                 ->with('error', __('You cannot delete your own account.'));
         }
 
-        if ($user->isAdmin() && User::where('role', 'admin')->count() <= 1) {
+        if ($user->isAdmin() && $this->adminAccountCount() <= 1) {
             return redirect()
                 ->route('settings.index', ['tab' => 'users'])
                 ->with('error', __('You cannot delete the last administrator account.'));
@@ -206,6 +249,13 @@ class SystemSettingController extends Controller
         return redirect()
             ->route('settings.index', ['tab' => 'users'])
             ->with('success', __('User :name has been deleted. The linked member record was kept.', ['name' => $name]));
+    }
+
+    protected function adminAccountCount(): int
+    {
+        return User::where(function ($q) {
+            $q->where('role', 'admin')->orWhere('has_admin_access', true);
+        })->count();
     }
 
     public function destroySession(Request $request, string $session)

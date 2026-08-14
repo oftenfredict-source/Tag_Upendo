@@ -73,6 +73,7 @@ class LogUserActivity
             'assets.store' => __('Added church asset'),
             'settings.update' => __('Updated system settings'),
             'settings.users.store' => __('Created user account'),
+            'settings.users.update' => __('Updated user permissions'),
             'settings.users.destroy' => __('Deleted user account'),
             'settings.sessions.destroy' => __('Revoked user session'),
             'requests.update' => __('Updated service request'),

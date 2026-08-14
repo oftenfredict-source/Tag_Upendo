@@ -332,6 +332,16 @@
                                                 <option value="secretary" {{ old('role') === 'secretary' ? 'selected' : '' }}>{{ __('Secretary') }}</option>
                                             </select>
                                         </div>
+                                        <div class="form-group" id="adminAccessCreateGroup">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="has_admin_access" id="createHasAdminAccess" value="1"
+                                                    {{ old('has_admin_access') ? 'checked' : '' }}>
+                                                <label class="form-check-label" for="createHasAdminAccess">
+                                                    {{ __('Grant full admin access') }}
+                                                </label>
+                                            </div>
+                                            <small class="text-muted">{{ __('Secretary, pastor, or another leader can use the system like an administrator.') }}</small>
+                                        </div>
                                         <div class="form-group" id="linkedMemberGroup" style="{{ in_array(old('role'), ['pastor', 'secretary'], true) ? '' : 'display:none' }}">
                                             <label class="control-label" id="linkedMemberLabel">{{ __('Link to member profile') }} <span class="text-danger">*</span></label>
                                             <select name="member_id" id="linkedMemberSelect" class="form-control">
@@ -371,7 +381,7 @@
                                                 <tr>
                                                     <th>{{ __('Name') }}</th>
                                                     <th>{{ __('Email') }}</th>
-                                                    <th>{{ __('Role') }}</th>
+                                                    <th>{{ __('Role & permissions') }}</th>
                                                     <th>{{ __('Linked member') }}</th>
                                                     <th>{{ __('Joined date') }}</th>
                                                     <th>{{ __('Actions') }}</th>
@@ -383,10 +393,34 @@
                                                         <td><strong>{{ $user->name }}</strong></td>
                                                         <td>{{ $user->email ?: '—' }}</td>
                                                         <td>
-                                                            <span class="badge badge-{{ $user->isPastor() ? 'info' : ($user->isSecretary() ? 'secondary' : ($user->isAdmin() ? 'primary' : 'warning')) }}">{{ $user->roleLabel() }}</span>
-                                                            @if($user->member?->leadershipRoles?->isNotEmpty() && ! $user->isAdmin())
-                                                                <br><small class="text-muted">{{ $user->member->leadershipRolesLabel() }}</small>
-                                                            @endif
+                                                            <form action="{{ route('settings.users.update', $user) }}" method="POST" class="mb-1">
+                                                                @csrf
+                                                                @method('PUT')
+                                                                <select name="role" class="form-control form-control-sm mb-1 js-user-role">
+                                                                    <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>{{ __('Administrator') }}</option>
+                                                                    <option value="pastor" {{ $user->role === 'pastor' ? 'selected' : '' }}>{{ __('Pastor') }}</option>
+                                                                    <option value="secretary" {{ $user->role === 'secretary' ? 'selected' : '' }}>{{ __('Secretary') }}</option>
+                                                                    @if($user->role === 'member' || $user->member?->leadershipRoles?->isNotEmpty())
+                                                                        <option value="member" {{ $user->role === 'member' ? 'selected' : '' }}>{{ __('Leader') }}</option>
+                                                                    @endif
+                                                                </select>
+                                                                @if($user->role === 'admin')
+                                                                    <input type="hidden" name="has_admin_access" value="1">
+                                                                @endif
+                                                                <div class="form-check mb-1">
+                                                                    <input class="form-check-input js-admin-access" type="checkbox" name="has_admin_access" value="1"
+                                                                        id="adminAccess{{ $user->id }}"
+                                                                        {{ $user->role === 'admin' || $user->has_admin_access ? 'checked' : '' }}
+                                                                        {{ $user->role === 'admin' ? 'disabled' : '' }}>
+                                                                    <label class="form-check-label" for="adminAccess{{ $user->id }}">{{ __('Admin access') }}</label>
+                                                                </div>
+                                                                @if($user->member?->leadershipRoles?->isNotEmpty() && $user->role !== 'admin')
+                                                                    <small class="text-muted d-block mb-1">{{ $user->member->leadershipRolesLabel() }}</small>
+                                                                @endif
+                                                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                                    <i class="fa fa-save"></i> {{ __('Save changes') }}
+                                                                </button>
+                                                            </form>
                                                         </td>
                                                         <td>{{ $user->member?->name ?? '—' }}</td>
                                                         <td>{{ $user->created_at->format('Y-m-d') }}</td>
@@ -579,6 +613,10 @@
         var role = $('#userRole').val();
         var show = role === 'pastor' || role === 'secretary';
         $('#linkedMemberGroup').toggle(show);
+        $('#adminAccessCreateGroup').toggle(role !== 'admin');
+        if (role === 'admin') {
+            $('#createHasAdminAccess').prop('checked', false);
+        }
         if (!show) {
             return;
         }
@@ -599,6 +637,15 @@
 
     $('#userRole').on('change', updateLinkedMemberField);
     updateLinkedMemberField();
+
+    $(document).on('change', '.js-user-role', function () {
+        var form = $(this).closest('form');
+        var isAdmin = $(this).val() === 'admin';
+        form.find('.js-admin-access').prop('disabled', isAdmin).prop('checked', isAdmin || form.find('.js-admin-access').is(':checked'));
+        if (isAdmin) {
+            form.find('.js-admin-access').prop('checked', true);
+        }
+    });
 })();
 </script>
 @endpush
