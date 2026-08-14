@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\SmsService;
+use App\Support\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +31,7 @@ class SystemSettingController extends Controller
     public function index(Request $request, SmsService $smsService)
     {
         $tab = $request->query('tab', 'church');
-        $allowedTabs = ['church', 'sms', 'general', 'users', 'logs', 'sessions'];
+        $allowedTabs = ['church', 'sms', 'general', 'users', 'roles', 'logs', 'sessions'];
         if (! in_array($tab, $allowedTabs, true)) {
             $tab = 'church';
         }
@@ -40,11 +41,14 @@ class SystemSettingController extends Controller
             $smsBalance = $smsService->getBalance();
         }
 
+        $usersPageName = $tab === 'roles' ? 'roles_page' : 'users_page';
         $users = User::with(['member.leadershipRoles'])
             ->staffOrLeaders()
             ->latest()
-            ->paginate(10, ['*'], 'users_page')
+            ->paginate(10, ['*'], $usersPageName)
             ->withQueryString();
+
+        $permissionCatalog = UserPermissions::catalog();
 
         $pastorMembers = Member::pastors()->orderBy('name')->get(['id', 'name', 'phone_number']);
         $secretaryMembers = Member::secretaries()->orderBy('name')->get(['id', 'name', 'phone_number']);
@@ -91,6 +95,7 @@ class SystemSettingController extends Controller
             'tab',
             'smsBalance',
             'users',
+            'permissionCatalog',
             'pastorMembers',
             'secretaryMembers',
             'logs',
@@ -172,6 +177,7 @@ class SystemSettingController extends Controller
         $plainPassword = Str::random(10);
         $role = $validated['role'];
         $hasAdminAccess = $role === 'admin' ? true : $request->boolean('has_admin_access');
+        $permissions = $hasAdminAccess ? null : UserPermissions::defaultsForRole($role);
 
         User::create([
             'name' => $validated['name'],
@@ -179,6 +185,7 @@ class SystemSettingController extends Controller
             'password' => Hash::make($plainPassword),
             'role' => $role,
             'has_admin_access' => $hasAdminAccess,
+            'permissions' => $permissions,
             'member_id' => in_array($role, ['pastor', 'secretary'], true) ? $validated['member_id'] : null,
         ]);
 
@@ -194,6 +201,8 @@ class SystemSettingController extends Controller
         $validated = $request->validate([
             'role' => 'required|in:admin,pastor,secretary,member',
             'has_admin_access' => 'nullable|boolean',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'in:'.implode(',', UserPermissions::keys()),
         ]);
 
         $role = $validated['role'];
@@ -202,19 +211,28 @@ class SystemSettingController extends Controller
 
         if ($user->isAdmin() && ! $willBeAdmin && $this->adminAccountCount() <= 1) {
             return redirect()
-                ->route('settings.index', ['tab' => 'users'])
+                ->route('settings.index', ['tab' => 'roles'])
                 ->with('error', __('You cannot remove admin access from the last administrator account.'));
         }
 
         if (in_array($role, ['pastor', 'secretary'], true) && ! $user->member_id) {
             return redirect()
-                ->route('settings.index', ['tab' => 'users'])
+                ->route('settings.index', ['tab' => 'roles'])
                 ->with('error', __('Link this account to a member profile before assigning pastor or secretary.'));
+        }
+
+        $permissions = null;
+        if (! $hasAdminAccess && $role !== 'pastor') {
+            $permissions = array_values(array_intersect(
+                $validated['permissions'] ?? [],
+                UserPermissions::keys()
+            ));
         }
 
         $user->update([
             'role' => $role,
             'has_admin_access' => $hasAdminAccess,
+            'permissions' => $permissions,
         ]);
 
         ActivityLogger::log(
@@ -223,7 +241,7 @@ class SystemSettingController extends Controller
         );
 
         return redirect()
-            ->route('settings.index', ['tab' => 'users'])
+            ->route('settings.index', ['tab' => 'roles'])
             ->with('success', __('Permissions updated for :name.', ['name' => $user->name]));
     }
 

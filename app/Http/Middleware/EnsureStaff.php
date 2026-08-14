@@ -12,7 +12,7 @@ class EnsureStaff
     {
         $user = auth()->user();
 
-        if (! $user || $user->isMember()) {
+        if (! $user || ! $user->isStaff()) {
             abort(403, __('You do not have permission to access this page.'));
         }
 

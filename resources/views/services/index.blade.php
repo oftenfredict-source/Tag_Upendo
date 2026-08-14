@@ -148,7 +148,7 @@
                                     <a href="{{ route('services.show', $group->primary) }}" class="btn btn-sm btn-primary" title="{{ __('View') }}">
                                         <i class="fa fa-eye"></i>
                                     </a>
-                                    @if(auth()->user()->isFullStaff())
+                                    @if(auth()->user()->hasPermission('services'))
                                     <a href="{{ route('services.edit', $group->primary) }}" class="btn btn-sm btn-warning" title="{{ __('Edit') }}">
                                         <i class="fa fa-pencil"></i>
                                     </a>

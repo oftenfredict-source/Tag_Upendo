@@ -79,7 +79,7 @@
                     {{ __('Archived') }} ({{ $stats['archived'] }})
                 </a>
                 @endif
-                @if(auth()->user()->isFullStaff())
+                @if(auth()->user()->hasPermission('members'))
                 <a class="btn btn-sm btn-primary" href="{{ route('members.create') }}">
                     <i class="fa fa-plus"></i> {{ __('Add Member') }}
                 </a>
@@ -285,7 +285,7 @@
                                                 </button>
                                             </form>
                                         @endif
-                                    @elseif(auth()->user()->isFullStaff())
+                                    @elseif(auth()->user()->hasPermission('members'))
                                         <a href="{{ route('follow-ups.create', $member) }}" class="btn btn-sm btn-info" title="{{ __('Follow Up') }}">
                                             <i class="fa fa-envelope"></i>
                                         </a>

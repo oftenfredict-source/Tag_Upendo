@@ -11,7 +11,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-cog"></i> {{ __('System Settings') }}</h1>
-            <p>{{ __('Church, SMS, users, logs and session management') }}</p>
+            <p>{{ __('Church, SMS, users, roles, logs and session management') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb">
             <li class="breadcrumb-item">{{ __('Settings') }}</li>
@@ -63,6 +63,11 @@
                         <li class="nav-item">
                             <a class="nav-link {{ $activeTab === 'users' ? 'active' : '' }}" data-toggle="tab" href="#tab-users">
                                 <i class="fa fa-users"></i> {{ __('User Management') }}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ $activeTab === 'roles' ? 'active' : '' }}" data-toggle="tab" href="#tab-roles">
+                                <i class="fa fa-key"></i> {{ __('Roles & Permissions') }}
                             </a>
                         </li>
                         <li class="nav-item">
@@ -341,6 +346,7 @@
                                                 </label>
                                             </div>
                                             <small class="text-muted">{{ __('Secretary, pastor, or another leader can use the system like an administrator.') }}</small>
+                                            <small class="text-muted d-block mt-1">{{ __('You can assign specific module permissions from the Roles & Permissions tab after creating the account.') }}</small>
                                         </div>
                                         <div class="form-group" id="linkedMemberGroup" style="{{ in_array(old('role'), ['pastor', 'secretary'], true) ? '' : 'display:none' }}">
                                             <label class="control-label" id="linkedMemberLabel">{{ __('Link to member profile') }} <span class="text-danger">*</span></label>
@@ -374,14 +380,14 @@
                                 </div>
                                 <div class="col-md-7">
                                     <h4 class="mb-1"><i class="fa fa-users"></i> {{ __('Existing users') }}</h4>
-                                    <p class="text-muted small mb-3">{{ __('Only administrators and church leaders are listed here. Regular members are managed from the Members page.') }}</p>
+                                    <p class="text-muted small mb-3">{{ __('Only administrators and church leaders are listed here. Assign roles and permissions from the Roles & Permissions tab.') }}</p>
                                     <div class="table-responsive">
                                         <table class="table table-hover table-bordered mb-0">
                                             <thead class="thead-light">
                                                 <tr>
                                                     <th>{{ __('Name') }}</th>
                                                     <th>{{ __('Email') }}</th>
-                                                    <th>{{ __('Role & permissions') }}</th>
+                                                    <th>{{ __('Role') }}</th>
                                                     <th>{{ __('Linked member') }}</th>
                                                     <th>{{ __('Joined date') }}</th>
                                                     <th>{{ __('Actions') }}</th>
@@ -393,38 +399,17 @@
                                                         <td><strong>{{ $user->name }}</strong></td>
                                                         <td>{{ $user->email ?: '—' }}</td>
                                                         <td>
-                                                            <form action="{{ route('settings.users.update', $user) }}" method="POST" class="mb-1">
-                                                                @csrf
-                                                                @method('PUT')
-                                                                <select name="role" class="form-control form-control-sm mb-1 js-user-role">
-                                                                    <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>{{ __('Administrator') }}</option>
-                                                                    <option value="pastor" {{ $user->role === 'pastor' ? 'selected' : '' }}>{{ __('Pastor') }}</option>
-                                                                    <option value="secretary" {{ $user->role === 'secretary' ? 'selected' : '' }}>{{ __('Secretary') }}</option>
-                                                                    @if($user->role === 'member' || $user->member?->leadershipRoles?->isNotEmpty())
-                                                                        <option value="member" {{ $user->role === 'member' ? 'selected' : '' }}>{{ __('Leader') }}</option>
-                                                                    @endif
-                                                                </select>
-                                                                @if($user->role === 'admin')
-                                                                    <input type="hidden" name="has_admin_access" value="1">
-                                                                @endif
-                                                                <div class="form-check mb-1">
-                                                                    <input class="form-check-input js-admin-access" type="checkbox" name="has_admin_access" value="1"
-                                                                        id="adminAccess{{ $user->id }}"
-                                                                        {{ $user->role === 'admin' || $user->has_admin_access ? 'checked' : '' }}
-                                                                        {{ $user->role === 'admin' ? 'disabled' : '' }}>
-                                                                    <label class="form-check-label" for="adminAccess{{ $user->id }}">{{ __('Admin access') }}</label>
-                                                                </div>
-                                                                @if($user->member?->leadershipRoles?->isNotEmpty() && $user->role !== 'admin')
-                                                                    <small class="text-muted d-block mb-1">{{ $user->member->leadershipRolesLabel() }}</small>
-                                                                @endif
-                                                                <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                                    <i class="fa fa-save"></i> {{ __('Save changes') }}
-                                                                </button>
-                                                            </form>
+                                                            <span class="badge badge-secondary">{{ $user->roleLabel() }}</span>
+                                                            @if($user->member?->leadershipRoles?->isNotEmpty() && $user->role !== 'admin')
+                                                                <small class="text-muted d-block mt-1">{{ $user->member->leadershipRolesLabel() }}</small>
+                                                            @endif
                                                         </td>
                                                         <td>{{ $user->member?->name ?? '—' }}</td>
                                                         <td>{{ $user->created_at->format('Y-m-d') }}</td>
                                                         <td class="text-nowrap">
+                                                            <a href="{{ route('settings.index', ['tab' => 'roles']) }}" class="btn btn-sm btn-outline-primary" title="{{ __('Roles & Permissions') }}">
+                                                                <i class="fa fa-key"></i>
+                                                            </a>
                                                             @if($user->member_id)
                                                                 <a href="{{ route('members.show', $user->member_id) }}" class="btn btn-sm btn-primary" title="{{ __('View') }}">
                                                                     <i class="fa fa-eye"></i>
@@ -453,6 +438,92 @@
                                     <div class="d-flex justify-content-center mt-3">{{ $users->links() }}</div>
                                 </div>
                             </div>
+                        </div>
+
+                        {{-- Roles & Permissions --}}
+                        <div class="tab-pane fade {{ $activeTab === 'roles' ? 'show active' : '' }}" id="tab-roles">
+                            <h4 class="mb-1"><i class="fa fa-key"></i> {{ __('Roles & Permissions') }}</h4>
+                            <p class="text-muted mb-4">{{ __('Assign a system role and module permissions to each church leader. Their church leadership title stays the same.') }}</p>
+
+                            @forelse($users as $user)
+                                @php
+                                    $lockedAll = $user->role === 'admin' || $user->has_admin_access || $user->role === 'pastor';
+                                    $granted = $user->effectivePermissions();
+                                @endphp
+                                <div class="card mb-3 role-permission-card">
+                                    <div class="card-body">
+                                        <form action="{{ route('settings.users.update', $user) }}" method="POST" class="js-role-form">
+                                            @csrf
+                                            @method('PUT')
+                                            <div class="row">
+                                                <div class="col-md-4 mb-3 mb-md-0">
+                                                    <strong class="d-block">{{ $user->name }}</strong>
+                                                    <small class="text-muted d-block">{{ $user->email ?: '—' }}</small>
+                                                    @if($user->member)
+                                                        <small class="text-muted d-block mt-1">
+                                                            {{ __('Linked member') }}: {{ $user->member->name }}
+                                                            @if($user->member->leadershipRoles->isNotEmpty())
+                                                                · {{ $user->member->leadershipRolesLabel() }}
+                                                            @endif
+                                                        </small>
+                                                    @endif
+                                                    <div class="form-group mt-3 mb-0">
+                                                        <label class="control-label">{{ __('Account role') }}</label>
+                                                        <select name="role" class="form-control js-user-role">
+                                                            <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>{{ __('Administrator') }}</option>
+                                                            <option value="pastor" {{ $user->role === 'pastor' ? 'selected' : '' }}>{{ __('Pastor') }}</option>
+                                                            <option value="secretary" {{ $user->role === 'secretary' ? 'selected' : '' }}>{{ __('Secretary') }}</option>
+                                                            @if($user->role === 'member' || $user->member?->leadershipRoles?->isNotEmpty())
+                                                                <option value="member" {{ $user->role === 'member' ? 'selected' : '' }}>{{ __('Leader') }}</option>
+                                                            @endif
+                                                        </select>
+                                                    </div>
+                                                    @if($user->role === 'admin')
+                                                        <input type="hidden" name="has_admin_access" value="1">
+                                                    @endif
+                                                    <div class="form-check mt-3">
+                                                        <input class="form-check-input js-admin-access" type="checkbox" name="has_admin_access" value="1"
+                                                            id="roleAdminAccess{{ $user->id }}"
+                                                            {{ $user->role === 'admin' || $user->has_admin_access ? 'checked' : '' }}
+                                                            {{ $user->role === 'admin' ? 'disabled' : '' }}>
+                                                        <label class="form-check-label" for="roleAdminAccess{{ $user->id }}">
+                                                            {{ __('Grant full admin access') }}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-8">
+                                                    <label class="control-label d-block mb-2">{{ __('Module permissions') }}</label>
+                                                    <div class="row">
+                                                        @foreach($permissionCatalog as $key => $meta)
+                                                            <div class="col-md-6">
+                                                                <div class="form-check mb-2">
+                                                                    <input class="form-check-input js-permission" type="checkbox" name="permissions[]" value="{{ $key }}"
+                                                                        id="perm{{ $user->id }}_{{ $key }}"
+                                                                        {{ in_array($key, $granted, true) ? 'checked' : '' }}
+                                                                        {{ $lockedAll ? 'disabled' : '' }}>
+                                                                    <label class="form-check-label" for="perm{{ $user->id }}_{{ $key }}">
+                                                                        {{ $meta['label'] }}
+                                                                        <small class="text-muted d-block">{{ $meta['hint'] }}</small>
+                                                                    </label>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <div class="text-right mt-2">
+                                                        <button type="submit" class="btn btn-primary">
+                                                            <i class="fa fa-save"></i> {{ __('Save changes') }}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="alert alert-light border">{{ __('No staff or leader accounts yet.') }}</div>
+                            @endforelse
+
+                            <div class="d-flex justify-content-center mt-3">{{ $users->links() }}</div>
                         </div>
 
                         {{-- System Logs --}}
@@ -584,6 +655,8 @@
 <style>
     .settings-tabs .nav-link { font-weight: 500; }
     .settings-tabs .nav-link.active { color: #940000; border-bottom: 2px solid #940000; }
+    .role-permission-card { border: 1px solid #e0e0e0; }
+    .role-permission-card .form-check-label small { font-weight: 400; }
 </style>
 @endpush
 
@@ -595,6 +668,7 @@
         '#tab-sms': 'sms',
         '#tab-general': 'general',
         '#tab-users': 'users',
+        '#tab-roles': 'roles',
         '#tab-logs': 'logs',
         '#tab-sessions': 'sessions'
     };
@@ -604,7 +678,8 @@
         var url = new URL(window.location.href);
         url.searchParams.set('tab', tab);
         url.searchParams.delete('users_page');
-        if (tab !== 'users') {
+        url.searchParams.delete('roles_page');
+        if (tab !== 'users' && tab !== 'roles') {
             history.replaceState(null, '', url.pathname + '?' + url.searchParams.toString());
         }
     });
@@ -638,12 +713,42 @@
     $('#userRole').on('change', updateLinkedMemberField);
     updateLinkedMemberField();
 
-    $(document).on('change', '.js-user-role', function () {
-        var form = $(this).closest('form');
-        var isAdmin = $(this).val() === 'admin';
-        form.find('.js-admin-access').prop('disabled', isAdmin).prop('checked', isAdmin || form.find('.js-admin-access').is(':checked'));
-        if (isAdmin) {
-            form.find('.js-admin-access').prop('checked', true);
+    function syncPermissionLock(form) {
+        var role = form.find('.js-user-role').val();
+        var adminBox = form.find('.js-admin-access');
+        var isAdminRole = role === 'admin';
+        var isPastorRole = role === 'pastor';
+        var fullAccess = isAdminRole || adminBox.is(':checked') || isPastorRole;
+
+        adminBox.prop('disabled', isAdminRole);
+        if (isAdminRole) {
+            adminBox.prop('checked', true);
+        }
+
+        form.find('.js-permission').each(function () {
+            $(this).prop('disabled', fullAccess);
+            if (fullAccess) {
+                $(this).prop('checked', true);
+            }
+        });
+    }
+
+    $(document).on('change', '.js-user-role, .js-admin-access', function () {
+        syncPermissionLock($(this).closest('form'));
+    });
+
+    $('.js-role-form').each(function () {
+        syncPermissionLock($(this));
+    });
+
+    $('.js-role-form').on('submit', function () {
+        var form = $(this);
+        var role = form.find('.js-user-role').val();
+        if (role !== 'admin' && role !== 'pastor' && !form.find('.js-admin-access').is(':checked')) {
+            form.find('.js-permission').prop('disabled', false);
+        }
+        if (role === 'admin') {
+            form.find('.js-admin-access').prop('disabled', false).prop('checked', true);
         }
     });
 })();

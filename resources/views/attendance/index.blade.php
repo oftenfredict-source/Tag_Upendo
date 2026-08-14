@@ -11,7 +11,7 @@
         </ul>
     </div>
 
-    @if(auth()->user()->isFullStaff())
+    @if(auth()->user()->hasPermission('services'))
     <div class="row mb-3">
         <div class="col-md-12">
             <a href="{{ route('attendance.create') }}" class="btn btn-primary">
@@ -70,12 +70,12 @@
                                         </td>
                                         <td>{{ $pct }}%</td>
                                         <td class="text-nowrap">
-                                            @if(auth()->user()->isFullStaff() && $service->canRecordAttendance())
+                                            @if(auth()->user()->hasPermission('services') && $service->canRecordAttendance())
                                                 <a href="{{ route('attendance.collect', $service) }}" class="btn btn-sm btn-primary"
                                                     title="Weka / badilisha mahudhurio">
                                                     <i class="fa fa-pencil"></i>
                                                 </a>
-                                            @elseif(auth()->user()->isFullStaff())
+                                            @elseif(auth()->user()->hasPermission('services'))
                                                 <button type="button" class="btn btn-sm btn-secondary" disabled
                                                     title="{{ __('Attendance can only be recorded during or after the service.') }}">
                                                     <i class="fa fa-lock"></i>
@@ -85,7 +85,7 @@
                                                 title="Angalia ripoti">
                                                 <i class="fa fa-eye"></i>
                                             </a>
-                                            @if(auth()->user()->isFullStaff())
+                                            @if(auth()->user()->hasPermission('services'))
                                             <form action="{{ route('attendance.destroy', $service) }}" method="POST" class="d-inline"
                                                 data-swal-confirm="{{ __('Delete this service record and its attendance?') }}">
                                                 @csrf

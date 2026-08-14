@@ -11,7 +11,7 @@ class AnnouncementController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->isFullStaff()) {
+        if ($user->hasPermission('announcements')) {
             $announcements = Announcement::with('author')
                 ->latest('published_at')
                 ->latest('id')
@@ -106,7 +106,7 @@ class AnnouncementController extends Controller
 
     protected function authorizeStaff(): void
     {
-        if (! auth()->user()?->isFullStaff()) {
+        if (! auth()->user()?->hasPermission('announcements')) {
             abort(403, __('You do not have permission to access this page.'));
         }
     }

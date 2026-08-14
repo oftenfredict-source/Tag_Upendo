@@ -17,7 +17,7 @@
 
     <div class="row mb-3">
         <div class="col-md-12">
-            @if(auth()->user()->isFullStaff())
+            @if(auth()->user()->hasPermission('services'))
             <button type="button" class="btn btn-primary" id="btnAddEvent">
                 <i class="fa fa-plus"></i> Ongeza Tukio / Ibada
             </button>
@@ -25,9 +25,11 @@
             <a href="{{ route('services.index') }}" class="btn btn-secondary">
                 <i class="fa fa-list"></i> {{ __('All Services') }}
             </a>
+            @if(auth()->user()->hasPermission('services'))
             <a href="{{ route('attendance.create') }}" class="btn btn-success">
                 <i class="fa fa-check-square-o"></i> Rekodi Mahudhurio Sasa
             </a>
+            @endif
         </div>
     </div>
 

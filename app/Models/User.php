@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\UserPermissions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -17,6 +18,7 @@ class User extends Authenticatable
         'password',
         'role',
         'has_admin_access',
+        'permissions',
         'member_id',
     ];
 
@@ -30,6 +32,7 @@ class User extends Authenticatable
         'password' => 'hashed',
         'member_id' => 'integer',
         'has_admin_access' => 'boolean',
+        'permissions' => 'array',
     ];
 
     public function member()
@@ -41,6 +44,8 @@ class User extends Authenticatable
     {
         return $query->where(function ($q) {
             $q->whereIn('role', ['admin', 'pastor', 'secretary'])
+                ->orWhere('has_admin_access', true)
+                ->orWhereNotNull('permissions')
                 ->orWhereHas('member.leadershipRoles');
         });
     }
@@ -91,7 +96,7 @@ class User extends Authenticatable
 
     public function isMember(): bool
     {
-        if ($this->isAdmin() || $this->isPastor() || $this->isSecretary()) {
+        if ($this->isStaff()) {
             return false;
         }
 
@@ -100,32 +105,73 @@ class User extends Authenticatable
 
     public function isStaff(): bool
     {
-        return $this->isAdmin() || $this->isPastor() || $this->isSecretary();
+        if ($this->hasAdminAccess() || $this->role === 'pastor' || $this->role === 'secretary') {
+            return true;
+        }
+
+        if ($this->isPastor() || $this->isSecretary()) {
+            return true;
+        }
+
+        return $this->hasAssignedPermissions();
     }
 
     public function isFullStaff(): bool
     {
-        return $this->isAdmin() || $this->isPastor() || $this->isSecretary();
+        return $this->isStaff();
     }
 
     public function canManageSettings(): bool
     {
-        return $this->isAdmin() || $this->isPastor();
+        return $this->hasPermission(UserPermissions::SETTINGS);
     }
 
     public function canManageServiceRequests(): bool
     {
-        return $this->isAdmin() || $this->isPastor();
+        return $this->hasPermission(UserPermissions::SERVICE_REQUESTS);
     }
 
     public function canManageMemberRegistrations(): bool
     {
-        return $this->isAdmin() || $this->isPastor();
+        return $this->hasPermission(UserPermissions::REGISTRATIONS);
     }
 
     public function canSubmitOwnServiceRequests(): bool
     {
         return $this->isMember() || $this->isSecretary();
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->hasAdminAccess() || $this->isPastor()) {
+            return true;
+        }
+
+        return in_array($permission, $this->effectivePermissions(), true);
+    }
+
+    public function effectivePermissions(): array
+    {
+        if ($this->hasAdminAccess() || $this->isPastor()) {
+            return UserPermissions::keys();
+        }
+
+        $stored = $this->rawPermissions();
+
+        if ($stored !== null) {
+            return array_values(array_intersect($stored, UserPermissions::keys()));
+        }
+
+        if ($this->isSecretary()) {
+            return UserPermissions::defaultsForRole('secretary');
+        }
+
+        return [];
+    }
+
+    public function hasAssignedPermissions(): bool
+    {
+        return $this->effectivePermissions() !== [];
     }
 
     public function hasMemberProfile(): bool
@@ -169,5 +215,16 @@ class User extends Authenticatable
         }
 
         return $label;
+    }
+
+    protected function rawPermissions(): ?array
+    {
+        if (! array_key_exists('permissions', $this->attributes) || $this->attributes['permissions'] === null) {
+            return null;
+        }
+
+        $decoded = json_decode($this->attributes['permissions'], true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 }

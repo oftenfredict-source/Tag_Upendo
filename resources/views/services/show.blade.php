@@ -31,7 +31,7 @@
         <a href="{{ route('services.index') }}" class="btn btn-secondary btn-sm">
             <i class="fa fa-arrow-left"></i> {{ __('Back') }}
         </a>
-        @if(auth()->user()->isFullStaff())
+        @if(auth()->user()->hasPermission('services'))
         <a href="{{ route('services.edit', $service) }}" class="btn btn-warning btn-sm">
             <i class="fa fa-pencil"></i> {{ __('Edit') }}
         </a>

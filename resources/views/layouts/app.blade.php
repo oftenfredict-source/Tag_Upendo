@@ -174,7 +174,7 @@
             @endif
 
             @if(!$authUser->isMember())
-            @if($authUser->isFullStaff())
+            @if($authUser->hasPermission('announcements'))
             <li><a class="app-menu__item {{ request()->routeIs('announcements.*') ? 'active' : '' }}"
                     href="{{ route('announcements.index') }}"><i class="app-menu__icon fa fa-bullhorn"></i><span
                         class="app-menu__label">{{ __('Announcements') }}</span></a></li>
@@ -194,7 +194,7 @@
                             href="{{ route('members.index') }}"><i class="icon fa fa-circle-o"></i> {{ __('View Members') }}</a></li>
                     <li><a class="treeview-item {{ request()->routeIs('members.children') ? 'active' : '' }}"
                             href="{{ route('members.children') }}"><i class="icon fa fa-child"></i> {{ __('Children') }}</a></li>
-                    @if($authUser->isFullStaff())
+                    @if($authUser->hasPermission('members'))
                     <li><a class="treeview-item {{ request()->routeIs('members.create') ? 'active' : '' }}"
                             href="{{ route('members.create') }}"><i class="icon fa fa-circle-o"></i> {{ __('Add Member') }}</a></li>
                     <li><a class="treeview-item {{ request()->routeIs('members.registration-link') ? 'active' : '' }}"
@@ -239,7 +239,7 @@
                         class="app-menu__label">{{ __('Service requests') }}</span></a></li>
             @endif
 
-            @if($authUser->isFullStaff())
+            @if($authUser->hasPermission('finance'))
             <li class="treeview {{ request()->is('finance') || request()->is('offerings*') || request()->is('tithes*') || request()->is('expenses*') || request()->is('pledges*') ? 'is-expanded' : '' }}">
                 <a class="app-menu__item" href="#" data-toggle="treeview">
                     <i class="app-menu__icon fa fa-money"></i>
@@ -259,7 +259,9 @@
                             href="{{ route('pledges.index') }}"><i class="icon fa fa-circle-o"></i> {{ __('Pledges') }}</a></li>
                 </ul>
             </li>
+            @endif
 
+            @if($authUser->hasPermission('reports'))
             <li class="treeview {{ request()->is('reports') || request()->is('reports/general') ? 'is-expanded' : '' }}">
                 <a class="app-menu__item" href="#" data-toggle="treeview">
                     <i class="app-menu__icon fa fa-bar-chart"></i>
@@ -275,18 +277,20 @@
             </li>
             @endif
 
-            @if($authUser->isFullStaff())
+            @if($authUser->hasPermission('sms'))
             <li><a class="app-menu__item {{ request()->is('bulk-sms*') ? 'active' : '' }}"
                     href="{{ url('/bulk-sms/create') }}"><i class="app-menu__icon fa fa-paper-plane"></i><span
                         class="app-menu__label">{{ __('Send Bulk SMS') }}</span></a></li>
+            @endif
+            @if($authUser->hasPermission('assets'))
             <li><a class="app-menu__item {{ request()->is('assets*') ? 'active' : '' }}" href="{{ url('/assets') }}"><i
                         class="app-menu__icon fa fa-archive"></i><span class="app-menu__label">{{ __('Church Assets') }}</span></a>
             </li>
+            @endif
             @if($authUser->canManageSettings())
             <li><a class="app-menu__item {{ request()->is('settings*') ? 'active' : '' }}"
                     href="{{ route('settings.index') }}"><i class="app-menu__icon fa fa-cog"></i><span
                         class="app-menu__label">{{ __('System Settings') }}</span></a></li>
-            @endif
             @endif
             @endif
         </ul>

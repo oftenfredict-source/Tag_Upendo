@@ -71,7 +71,7 @@
                 <a href="#orodhaKamili" class="btn btn-sm btn-outline-primary mr-1">
                     <i class="fa fa-list"></i> {{ __('Full list') }}
                 </a>
-                @if(auth()->user()->isFullStaff())
+                @if(auth()->user()->hasPermission('members'))
                 <button type="button" class="btn btn-sm btn-outline-success mr-1" data-toggle="modal" data-target="#addRoleModal">
                     <i class="fa fa-plus"></i> {{ __('Add Role') }}
                 </button>
@@ -99,7 +99,7 @@
                                 <span class="badge badge-pill {{ $role->members->count() ? 'badge-success' : 'badge-secondary' }}">
                                     {{ $role->members->count() }}
                                 </span>
-                                @if(auth()->user()->isFullStaff())
+                                @if(auth()->user()->hasPermission('members'))
                                 <button type="button"
                                     class="btn btn-sm btn-light btn-assign-role"
                                     title="{{ __('Assign Role') }}"
@@ -125,7 +125,7 @@
                                                 <span class="leader-meta">{{ __('Since') }} {{ \Carbon\Carbon::parse($member->pivot->assigned_at)->format('d/m/Y') }}</span>
                                             @endif
                                         </div>
-                                        @if(auth()->user()->isFullStaff())
+                                        @if(auth()->user()->hasPermission('members'))
                                         <button type="button"
                                             class="btn btn-sm btn-light text-danger btn-unassign"
                                             title="{{ __('Remove') }}"

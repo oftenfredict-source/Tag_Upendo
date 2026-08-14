@@ -88,7 +88,7 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::put('requests/{serviceRequest}', [\App\Http\Controllers\ServiceRequestController::class, 'update'])->name('requests.update');
         });
 
-        Route::middleware('admin')->group(function () {
+        Route::middleware('permission:members')->group(function () {
             Route::get('members/children/create', [MemberController::class, 'createChild'])->name('members.children.create');
             Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
             Route::post('members', [MemberController::class, 'store'])->name('members.store');
@@ -105,22 +105,35 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::get('follow-ups/create/{member}', [FollowUpController::class, 'create'])->name('follow-ups.create');
             Route::resource('follow-ups', FollowUpController::class)->only(['index', 'store']);
 
+            Route::post('church-leaders/roles', [ChurchLeaderController::class, 'storeRole'])->name('church-leaders.roles.store');
+            Route::post('church-leaders/assign', [ChurchLeaderController::class, 'assign'])->name('church-leaders.assign');
+            Route::delete('church-leaders/{member}/roles/{role}', [ChurchLeaderController::class, 'unassign'])->name('church-leaders.unassign');
+
+            Route::get('leadership', [LeadershipController::class, 'index'])->name('leadership.index');
+            Route::post('leadership', [LeadershipController::class, 'store'])->name('leadership.store');
+            Route::put('leadership', [LeadershipController::class, 'update'])->name('leadership.update');
+            Route::delete('leadership/{event}', [LeadershipController::class, 'destroy'])->name('leadership.destroy');
+        });
+
+        Route::middleware('permission:announcements')->group(function () {
             Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
             Route::put('announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
             Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
+            Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update', 'destroy']);
+            Route::post('departments/{department}/assign-member', [DepartmentController::class, 'assignMember'])->name('departments.assign-member');
+        });
+
+        Route::middleware('permission:sms')->group(function () {
             Route::get('bulk-sms/create', [BulkSmsController::class, 'create'])->name('bulk-sms.create');
             Route::post('bulk-sms', [BulkSmsController::class, 'store'])->name('bulk-sms.store');
+        });
 
+        Route::middleware('permission:services')->group(function () {
             Route::get('attendance/create', [AttendanceController::class, 'create'])->name('attendance.create');
             Route::post('attendance', [AttendanceController::class, 'store'])->name('attendance.store');
             Route::get('attendance/{service}/collect', [AttendanceController::class, 'collect'])->name('attendance.collect');
             Route::post('attendance/{service}/collect', [AttendanceController::class, 'saveCollect'])->name('attendance.collect.save');
-
-            Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update', 'destroy']);
-            Route::post('departments/{department}/assign-member', [DepartmentController::class, 'assignMember'])->name('departments.assign-member');
-
-            Route::get('api-sms-logs', fn () => redirect()->route('settings.index', ['tab' => 'sms']))->name('api-sms-logs.index');
             Route::delete('attendance/{service}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
 
             Route::post('calendar/events', [CalendarController::class, 'store'])->name('calendar.events.store');
@@ -139,26 +152,28 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
             Route::post('guests/{guest}/convert-visited', [GuestController::class, 'convertToVisited'])->name('guests.convert-visited');
             Route::put('guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
             Route::delete('guests/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
+        });
 
-            Route::get('leadership', [LeadershipController::class, 'index'])->name('leadership.index');
-            Route::post('leadership', [LeadershipController::class, 'store'])->name('leadership.store');
-            Route::put('leadership', [LeadershipController::class, 'update'])->name('leadership.update');
-            Route::delete('leadership/{event}', [LeadershipController::class, 'destroy'])->name('leadership.destroy');
-
-            Route::post('church-leaders/roles', [ChurchLeaderController::class, 'storeRole'])->name('church-leaders.roles.store');
-            Route::post('church-leaders/assign', [ChurchLeaderController::class, 'assign'])->name('church-leaders.assign');
-            Route::delete('church-leaders/{member}/roles/{role}', [ChurchLeaderController::class, 'unassign'])->name('church-leaders.unassign');
-
+        Route::middleware('permission:finance')->group(function () {
             Route::get('finance', [FinanceDashboardController::class, 'index'])->name('finance.dashboard');
             Route::resource('offerings', OfferingController::class)->only(['index', 'store']);
             Route::resource('tithes', TitheController::class)->only(['index', 'store', 'destroy']);
             Route::resource('pledges', PledgeController::class)->only(['index', 'store']);
             Route::post('pledges/{pledge}/pay', [PledgeController::class, 'pay'])->name('pledges.pay');
+            Route::resource('expenses', ExpenseController::class)->only(['index', 'store']);
+        });
+
+        Route::middleware('permission:reports')->group(function () {
             Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
             Route::get('reports/general', [ReportController::class, 'general'])->name('reports.general');
-            Route::resource('expenses', ExpenseController::class)->only(['index', 'store']);
-            Route::resource('assets', AssetController::class)->only(['index', 'store']);
+        });
 
+        Route::middleware('permission:assets')->group(function () {
+            Route::resource('assets', AssetController::class)->only(['index', 'store']);
+        });
+
+        Route::middleware('permission:settings')->group(function () {
+            Route::get('api-sms-logs', fn () => redirect()->route('settings.index', ['tab' => 'sms']))->name('api-sms-logs.index');
             Route::get('users', fn () => redirect()->route('settings.index', ['tab' => 'users']));
             Route::post('users', fn () => redirect()->route('settings.index', ['tab' => 'users']));
 
