@@ -32,6 +32,10 @@ class MemberController extends Controller
             $query->active();
         }
 
+        if ($request->input('family') !== 'is_child') {
+            $query->adultMembers();
+        }
+
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -70,8 +74,8 @@ class MemberController extends Controller
         $departments = Department::orderBy('name')->get();
 
         $stats = [
-            'total' => Member::active()->whereNull('parent_id')->count(),
-            'members' => Member::active()->whereNull('parent_id')->where('member_type', 'member')->count(),
+            'total' => Member::active()->adultMembers()->count(),
+            'members' => Member::active()->adultMembers()->where('member_type', 'member')->count(),
             'visitors' => Member::active()->where('member_type', 'visitor')->count(),
             'new_converts' => Member::active()->where('member_type', 'new_convert')->count(),
             'children' => Member::active()->childrenByAge()->count(),
@@ -598,7 +602,7 @@ class MemberController extends Controller
             return back()->with('error', __('Cannot generate a password for an archived member.'));
         }
 
-        if ($member->parent_id) {
+        if ($member->isChild()) {
             return back()->with('error', __('Child profiles do not have login accounts.'));
         }
 

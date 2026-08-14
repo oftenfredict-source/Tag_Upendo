@@ -16,7 +16,7 @@
                 @if($parent)
                     {{ __('Register a child for') }} <strong>{{ $parent->name }}</strong>
                 @else
-                    {{ __('Register a new child aged 0 to 18 years') }}
+                    {{ __('Register a new child aged 0 to 12 years') }}
                 @endif
             </p>
         </div>
@@ -155,7 +155,7 @@
                                                 value="{{ old('date_of_birth') }}"
                                                 min="{{ $minChildDob }}"
                                                 max="{{ $maxChildDob }}">
-                                            <small class="text-muted">{{ __('Children are aged 0 to 18 years') }}</small>
+                                            <small class="text-muted">{{ __('Children are aged 0 to 12 years') }}</small>
                                             @error('date_of_birth')
                                                 <small class="text-danger d-block">{{ $message }}</small>
                                             @enderror
@@ -210,7 +210,7 @@
     var maxChildAge = {{ \App\Models\Member::MAX_CHILD_AGE }};
     var yearsLabel = @json(__(':count years', ['count' => '__AGE__']));
     var yearLabel = @json(__(':count year', ['count' => '__AGE__']));
-    var tooOldLabel = @json(__('Child must be 18 years or younger'));
+    var tooOldLabel = @json(__('Child must be 12 years or younger'));
 
     var modeMember = document.getElementById('parentModeMember');
     var modeExternal = document.getElementById('parentModeExternal');

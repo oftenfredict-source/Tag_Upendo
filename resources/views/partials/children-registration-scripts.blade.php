@@ -4,7 +4,7 @@
     var yearsLabel = @json(__(':count years', ['count' => '__AGE__']));
     var yearLabel = @json(__(':count year', ['count' => '__AGE__']));
     var emptyLabel = @json(__('—'));
-    var tooOldLabel = @json(__('Child must be 18 years or younger'));
+    var tooOldLabel = @json(__('Child must be 12 years or younger'));
 
     function ageFromDate(dateStr) {
         if (!dateStr) return null;

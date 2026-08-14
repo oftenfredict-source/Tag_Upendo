@@ -24,11 +24,11 @@ class DashboardController extends Controller
         $tithesMonth = (float) Tithe::whereBetween('payment_date', [$monthStart, $monthEnd])->sum('amount');
 
         $stats = [
-            'members' => Member::active()->whereNull('parent_id')->count(),
+            'members' => Member::active()->adultMembers()->count(),
             'departments' => \App\Models\Department::count(),
             'leaders' => Member::whereNull('parent_id')->whereHas('leadershipRoles')->count(),
             'follow_ups' => \App\Models\FollowUp::count(),
-            'new_members_month' => Member::active()->whereNull('parent_id')
+            'new_members_month' => Member::active()->adultMembers()
                 ->whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)
                 ->count(),
@@ -39,7 +39,7 @@ class DashboardController extends Controller
 
         $recentMembers = Member::with('department')
             ->active()
-            ->whereNull('parent_id')
+            ->adultMembers()
             ->latest()
             ->take(6)
             ->get();

@@ -113,7 +113,7 @@ class MemberAccountService
     /** @return array{name: string, member_code: string, password: string}|null */
     public function provision(Member $member): ?array
     {
-        if ($member->parent_id) {
+        if ($member->parent_id || $member->isChild()) {
             return null;
         }
 

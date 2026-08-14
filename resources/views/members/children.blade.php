@@ -6,7 +6,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-child"></i> {{ __('Children') }}</h1>
-            <p>{{ __('All children aged 0 to 18 years') }}</p>
+            <p>{{ __('All children aged 0 to 12 years') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('members.index') }}">{{ __('Members') }}</a></li>
@@ -173,7 +173,7 @@
             @else
                 <div class="alert alert-info mb-0">
                     <i class="fa fa-info-circle"></i>
-                    {{ __('No children found aged 0 to 18 years.') }}
+                    {{ __('No children found aged 0 to 12 years.') }}
                 </div>
             @endif
         </div>

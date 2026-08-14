@@ -93,7 +93,7 @@ class NotificationService
                 ]);
             });
 
-        $newMembers = Member::whereNull('parent_id')
+        $newMembers = Member::adultMembers()
             ->where('created_at', '>=', now()->subDays(7))
             ->count();
 

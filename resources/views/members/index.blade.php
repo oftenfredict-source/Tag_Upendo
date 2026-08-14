@@ -59,7 +59,7 @@
             <div class="widget-small danger coloured-icon">
                 <i class="icon fa fa-child fa-3x"></i>
                 <div class="info">
-                    <h4>{{ __('Children') }} (0–18)</h4>
+                    <h4>{{ __('Children') }} (0–12)</h4>
                     <p><b>{{ number_format($stats['children']) }}</b></p>
                 </div>
             </div>

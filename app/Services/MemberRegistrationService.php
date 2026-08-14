@@ -104,7 +104,7 @@ class MemberRegistrationService
                 }
 
                 if (self::childAgeFromDate($value) > Member::MAX_CHILD_AGE) {
-                    $fail(__('Child must be 18 years or younger'));
+                    $fail(__('Child must be 12 years or younger'));
                 }
             },
         ];
@@ -206,7 +206,7 @@ class MemberRegistrationService
         $age = self::childAgeFromDate($dateOfBirth);
         if ($age === null || $age > Member::MAX_CHILD_AGE) {
             throw ValidationException::withMessages([
-                'date_of_birth' => __('Child must be 18 years or younger'),
+                'date_of_birth' => __('Child must be 12 years or younger'),
             ]);
         }
     }

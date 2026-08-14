@@ -144,7 +144,11 @@ class Member extends Model
 
     public function isChild(): bool
     {
-        return $this->parent_id !== null || $this->hasExternalGuardian();
+        if ($this->parent_id !== null || $this->hasExternalGuardian()) {
+            return $this->age === null || $this->age <= self::MAX_CHILD_AGE;
+        }
+
+        return $this->age !== null && $this->age <= self::MAX_CHILD_AGE;
     }
 
     public function getAgeAttribute(): ?int
@@ -193,19 +197,60 @@ class Member extends Model
         return $this->spouse_id !== null;
     }
 
-    public const MAX_CHILD_AGE = 18;
+    public const MAX_CHILD_AGE = 12;
 
     public function scopeAdults($query)
     {
         return $query->whereNull('parent_id');
     }
 
-    /** Watoto wenye umri wa miaka 0–18 (kulingana na tarehe ya kuzaliwa). */
+    /** Regular members: not in the children registry (age 0–12, or child without date of birth). */
+    public function scopeAdultMembers($query)
+    {
+        $maxAge = self::MAX_CHILD_AGE;
+
+        return $query->where(function ($q) use ($maxAge) {
+            $q->where(function ($adultAge) use ($maxAge) {
+                $adultAge->whereNotNull('date_of_birth')
+                    ->whereRaw('TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) > ?', [$maxAge]);
+            })->orWhere(function ($noDobAdult) {
+                $noDobAdult->whereNull('date_of_birth')
+                    ->whereNull('parent_id')
+                    ->where(function ($guardian) {
+                        $guardian->whereNull('guardian_name')
+                            ->orWhere('guardian_name', '');
+                    });
+            });
+        });
+    }
+
+    /**
+     * Children registry: ages 0–12, or no date of birth when registered as a child
+     * (has a parent or guardian).
+     */
     public function scopeChildrenByAge($query, int $minAge = 0, int $maxAge = self::MAX_CHILD_AGE)
     {
-        return $query->whereNotNull('date_of_birth')
-            ->whereRaw('TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ?', [$minAge])
-            ->whereRaw('TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) <= ?', [$maxAge]);
+        return $query->inChildrenRegistry($minAge, $maxAge);
+    }
+
+    public function scopeInChildrenRegistry($query, int $minAge = 0, int $maxAge = self::MAX_CHILD_AGE)
+    {
+        return $query->where(function ($q) use ($minAge, $maxAge) {
+            $q->where(function ($byAge) use ($minAge, $maxAge) {
+                $byAge->whereNotNull('date_of_birth')
+                    ->whereRaw('TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) >= ?', [$minAge])
+                    ->whereRaw('TIMESTAMPDIFF(YEAR, date_of_birth, CURDATE()) <= ?', [$maxAge]);
+            })->orWhere(function ($noDob) {
+                $noDob->whereNull('date_of_birth')
+                    ->where(function ($asChild) {
+                        $asChild->whereNotNull('parent_id')
+                            ->orWhere(function ($guardian) {
+                                $guardian->whereNotNull('guardian_name')
+                                    ->where('guardian_name', '!=', '');
+                            });
+                    });
+            });
+        });
     }
 
     public function scopePastors($query)

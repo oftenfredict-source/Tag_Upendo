@@ -101,7 +101,7 @@
     @if($member->isChild())
         {{-- WASIFU WA MTOTO --}}
         <div class="alert alert-info">
-            <strong>{{ $member->name }}</strong> — {{ __('Child profile (ages 0–18)') }}
+            <strong>{{ $member->name }}</strong> — {{ __('Child profile (ages 0–12)') }}
         </div>
 
         <div class="row">
