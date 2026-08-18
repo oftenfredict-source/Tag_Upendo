@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Announcement;
+use App\Services\AnnouncementSmsService;
 use Illuminate\Http\Request;
 
 class AnnouncementController extends Controller
@@ -29,7 +30,7 @@ class AnnouncementController extends Controller
         return view('announcements.feed', compact('announcements'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, AnnouncementSmsService $announcementSms)
     {
         $this->authorizeStaff();
 
@@ -41,9 +42,10 @@ class AnnouncementController extends Controller
             'starts_at' => 'nullable|date',
             'expires_at' => 'nullable|date|after_or_equal:starts_at',
             'is_published' => 'nullable|boolean',
+            'send_sms' => 'nullable|boolean',
         ]);
 
-        Announcement::create([
+        $announcement = Announcement::create([
             'user_id' => auth()->id(),
             'title' => $validated['title'],
             'body' => $validated['body'],
@@ -55,12 +57,18 @@ class AnnouncementController extends Controller
             'published_at' => $request->boolean('is_published', true) ? now() : null,
         ]);
 
+        $message = __('Announcement published successfully.');
+
+        if ($request->boolean('send_sms')) {
+            $message = $this->appendSmsResult($message, $announcementSms->send($announcement));
+        }
+
         return redirect()
             ->route('announcements.index')
-            ->with('success', __('Announcement published successfully.'));
+            ->with('success', $message);
     }
 
-    public function update(Request $request, Announcement $announcement)
+    public function update(Request $request, Announcement $announcement, AnnouncementSmsService $announcementSms)
     {
         $this->authorizeStaff();
 
@@ -72,6 +80,7 @@ class AnnouncementController extends Controller
             'starts_at' => 'nullable|date',
             'expires_at' => 'nullable|date|after_or_equal:starts_at',
             'is_published' => 'nullable|boolean',
+            'send_sms' => 'nullable|boolean',
         ]);
 
         $wasPublished = $announcement->is_published;
@@ -88,9 +97,15 @@ class AnnouncementController extends Controller
             'published_at' => $isPublished && ! $wasPublished ? now() : $announcement->published_at,
         ]);
 
+        $message = __('Announcement updated successfully.');
+
+        if ($request->boolean('send_sms')) {
+            $message = $this->appendSmsResult($message, $announcementSms->send($announcement->fresh()));
+        }
+
         return redirect()
             ->route('announcements.index')
-            ->with('success', __('Announcement updated successfully.'));
+            ->with('success', $message);
     }
 
     public function destroy(Announcement $announcement)
@@ -102,6 +117,23 @@ class AnnouncementController extends Controller
         return redirect()
             ->route('announcements.index')
             ->with('success', __('Announcement deleted successfully.'));
+    }
+
+    /**
+     * @param  array{sent: int, failed: int, skipped: bool, error: ?string}  $result
+     */
+    protected function appendSmsResult(string $message, array $result): string
+    {
+        if ($result['sent'] > 0) {
+            $message .= ' '.__('SMS sent to :count people.', ['count' => $result['sent']]);
+            if ($result['failed'] > 0) {
+                $message .= ' '.__(':count failed.', ['count' => $result['failed']]);
+            }
+
+            return $message;
+        }
+
+        return $message.' '.($result['error'] ?? __('SMS could not be sent.'));
     }
 
     protected function authorizeStaff(): void

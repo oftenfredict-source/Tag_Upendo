@@ -72,6 +72,13 @@
                                 {{ __('Publish immediately') }}
                             </label>
                         </div>
+                        <div class="form-group">
+                            <label class="d-flex align-items-center">
+                                <input type="checkbox" name="send_sms" value="1" class="mr-2" {{ old('send_sms') ? 'checked' : '' }}>
+                                {{ __('Also send by SMS') }}
+                            </label>
+                            <small class="text-muted">{{ __('The announcement will be sent by SMS to people in the selected audience who have a phone number.') }}</small>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-block">
                             <i class="fa fa-paper-plane"></i> {{ __('Publish announcement') }}
                         </button>
@@ -118,6 +125,15 @@
                                             {{ $item->published_at?->format('d/m/Y H:i') ?? '—' }}
                                             @if($item->expires_at)
                                                 <br><small class="text-muted">{{ __('Until') }} {{ $item->expires_at->format('d/m/Y') }}</small>
+                                            @endif
+                                            @if($item->sms_sent_at)
+                                                <br><small class="text-success">
+                                                    <i class="fa fa-commenting-o"></i>
+                                                    {{ __('SMS sent') }}
+                                                    @if($item->sms_sent_count)
+                                                        ({{ $item->sms_sent_count }})
+                                                    @endif
+                                                </small>
                                             @endif
                                         </td>
                                         <td>
@@ -195,6 +211,18 @@
                                                                 <input type="checkbox" name="is_published" value="1" class="mr-2" {{ $item->is_published ? 'checked' : '' }}>
                                                                 {{ __('Published') }}
                                                             </label>
+                                                        </div>
+                                                        <div class="form-group mb-0 mt-3">
+                                                            <label class="d-flex align-items-center">
+                                                                <input type="checkbox" name="send_sms" value="1" class="mr-2">
+                                                                {{ __('Also send by SMS') }}
+                                                            </label>
+                                                            <small class="text-muted d-block">
+                                                                {{ __('The announcement will be sent by SMS to people in the selected audience who have a phone number.') }}
+                                                                @if($item->sms_sent_at)
+                                                                    <br>{{ __('Already sent by SMS on :date.', ['date' => $item->sms_sent_at->format('d/m/Y H:i')]) }}
+                                                                @endif
+                                                            </small>
                                                         </div>
                                                     </div>
                                                     <div class="modal-footer">

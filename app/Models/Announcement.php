@@ -17,6 +17,8 @@ class Announcement extends Model
         'starts_at',
         'expires_at',
         'published_at',
+        'sms_sent_at',
+        'sms_sent_count',
     ];
 
     protected $casts = [
@@ -24,6 +26,8 @@ class Announcement extends Model
         'starts_at' => 'datetime',
         'expires_at' => 'datetime',
         'published_at' => 'datetime',
+        'sms_sent_at' => 'datetime',
+        'sms_sent_count' => 'integer',
     ];
 
     public static function audiences(): array
