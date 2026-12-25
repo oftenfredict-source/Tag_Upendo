@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Announcement;
 use App\Models\Member;
 use App\Models\Setting;
+use App\Models\TemporaryMember;
 use App\Models\User;
 
 class AnnouncementSmsService
@@ -104,6 +105,12 @@ class AnnouncementSmsService
         foreach ($query->get(['id', 'phone_number']) as $member) {
             $phone = $member->phone_number;
             if (filled($phone)) {
+                $phones[$phone] = $phone;
+            }
+        }
+
+        if (in_array($audience, ['all', 'members'], true)) {
+            foreach (TemporaryMember::query()->whereNotNull('phone_number')->where('phone_number', '!=', '')->pluck('phone_number') as $phone) {
                 $phones[$phone] = $phone;
             }
         }

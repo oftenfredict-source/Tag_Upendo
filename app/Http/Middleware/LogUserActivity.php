@@ -83,6 +83,11 @@ class LogUserActivity
             'announcements.store' => __('Published announcement'),
             'announcements.update' => __('Updated announcement'),
             'announcements.destroy' => __('Deleted announcement'),
+            'temporary-members.store' => __('Registered a temporary member'),
+            'temporary-members.update' => __('Updated a temporary member'),
+            'temporary-members.destroy' => __('Deleted a temporary member'),
+            'temporary-members.sms' => __('Sent SMS to a temporary member'),
+            'temporary-members.bulk-sms' => __('Sent SMS to temporary members'),
             default => null,
         };
     }

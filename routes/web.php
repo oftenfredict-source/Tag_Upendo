@@ -25,6 +25,7 @@ use App\Http\Controllers\MemberRegistrationRequestController;
 use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\RegistrationLinkController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\TemporaryMemberController;
 
 Route::get('/', function () {
     return redirect('/login');
@@ -57,6 +58,7 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
     Route::middleware('staff')->group(function () {
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::get('members/children', [MemberController::class, 'children'])->name('members.children');
+        Route::get('temporary-members', [TemporaryMemberController::class, 'index'])->name('temporary-members.index');
         Route::get('members/registration-link', [RegistrationLinkController::class, 'index'])->name('members.registration-link');
         Route::post('registration-links', [RegistrationLinkController::class, 'store'])->name('registration-links.store');
         Route::patch('registration-links/{registrationLink}/toggle', [RegistrationLinkController::class, 'toggle'])->name('registration-links.toggle');
@@ -89,6 +91,12 @@ Route::middleware(['auth', 'activity.log'])->group(function () {
         });
 
         Route::middleware('permission:members')->group(function () {
+            Route::post('temporary-members', [TemporaryMemberController::class, 'store'])->name('temporary-members.store');
+            Route::put('temporary-members/{temporaryMember}', [TemporaryMemberController::class, 'update'])->name('temporary-members.update');
+            Route::delete('temporary-members/{temporaryMember}', [TemporaryMemberController::class, 'destroy'])->name('temporary-members.destroy');
+            Route::post('temporary-members/sms', [TemporaryMemberController::class, 'sendBulkSms'])->name('temporary-members.bulk-sms');
+            Route::post('temporary-members/{temporaryMember}/sms', [TemporaryMemberController::class, 'sendSms'])->name('temporary-members.sms');
+
             Route::get('members/children/create', [MemberController::class, 'createChild'])->name('members.children.create');
             Route::get('members/create', [MemberController::class, 'create'])->name('members.create');
             Route::post('members', [MemberController::class, 'store'])->name('members.store');

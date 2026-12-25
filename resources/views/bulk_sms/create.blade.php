@@ -39,6 +39,12 @@
                 Specific Member(s)
               </label>
             </div>
+            <div class="form-check">
+              <label class="form-check-label">
+                <input class="form-check-input" type="radio" name="target" value="temporary" onchange="toggleTarget('temporary')">
+                {{ __('Temporary members') }}
+              </label>
+            </div>
           </div>
 
           <div class="form-group" id="department-select" style="display: none;">
@@ -59,6 +65,16 @@
               @endforeach
             </select>
             <small class="form-text text-muted">Hold Ctrl (or Cmd on Mac) to select multiple members.</small>
+          </div>
+
+          <div class="form-group" id="temporary-select" style="display: none;">
+            <label class="control-label">{{ __('Select temporary member(s)') }}</label>
+            <select class="form-control" name="temporary_member_ids[]" multiple style="height: 150px;">
+              @foreach($temporaryMembers as $m)
+                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->phone_number }})</option>
+              @endforeach
+            </select>
+            <small class="form-text text-muted">{{ __('Hold Ctrl (or Cmd on Mac) to select multiple members.') }}</small>
           </div>
                         <div class="form-group">
                             <label class="control-label">Message</label>
@@ -81,17 +97,11 @@
   function toggleTarget(target) {
     var deptElem = document.getElementById('department-select');
     var memberElem = document.getElementById('member-select');
+    var temporaryElem = document.getElementById('temporary-select');
     
-    if(target === 'department') {
-      deptElem.style.display = 'block';
-      memberElem.style.display = 'none';
-    } else if(target === 'member') {
-      deptElem.style.display = 'none';
-      memberElem.style.display = 'block';
-    } else {
-      deptElem.style.display = 'none';
-      memberElem.style.display = 'none';
-    }
+    deptElem.style.display = target === 'department' ? 'block' : 'none';
+    memberElem.style.display = target === 'member' ? 'block' : 'none';
+    temporaryElem.style.display = target === 'temporary' ? 'block' : 'none';
   }
 </script>
     @endpush

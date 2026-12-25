@@ -183,7 +183,7 @@
                         class="app-menu__label">{{ __('Departments') }}</span></a></li>
             @endif
 
-            <li class="treeview {{ request()->is('members*') || request()->is('member-registrations*') ? 'is-expanded' : '' }}">
+            <li class="treeview {{ request()->is('members*') || request()->is('member-registrations*') || request()->is('temporary-members*') ? 'is-expanded' : '' }}">
                 <a class="app-menu__item" href="#" data-toggle="treeview">
                     <i class="app-menu__icon fa fa-users"></i>
                     <span class="app-menu__label">{{ __('Members') }}</span>
@@ -194,6 +194,8 @@
                             href="{{ route('members.index') }}"><i class="icon fa fa-circle-o"></i> {{ __('View Members') }}</a></li>
                     <li><a class="treeview-item {{ request()->routeIs('members.children') ? 'active' : '' }}"
                             href="{{ route('members.children') }}"><i class="icon fa fa-child"></i> {{ __('Children') }}</a></li>
+                    <li><a class="treeview-item {{ request()->routeIs('temporary-members.*') ? 'active' : '' }}"
+                            href="{{ route('temporary-members.index') }}"><i class="icon fa fa-user-plus"></i> {{ __('Temporary members') }}</a></li>
                     @if($authUser->hasPermission('members'))
                     <li><a class="treeview-item {{ request()->routeIs('members.create') ? 'active' : '' }}"
                             href="{{ route('members.create') }}"><i class="icon fa fa-circle-o"></i> {{ __('Add Member') }}</a></li>
