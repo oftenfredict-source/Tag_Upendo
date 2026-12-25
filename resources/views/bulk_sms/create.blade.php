@@ -1,16 +1,18 @@
 @extends('layouts.app')
 
+@section('title', __('Send Bulk SMS'))
+
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-paper-plane"></i> Send Bulk SMS</h1>
-            <p>Message multiple members at once</p>
+            <h1><i class="fa fa-paper-plane"></i> {{ __('Send Bulk SMS') }}</h1>
+            <p>{{ __('Message church members, guests and temporary members at once') }}</p>
         </div>
     </div>
     <div class="row">
         <div class="col-md-8">
             <div class="tile">
-                <h3 class="tile-title">Compose Bulk Message</h3>
+                <h3 class="tile-title">{{ __('Compose Bulk Message') }}</h3>
                 <div class="tile-body">
                     @if(session('error'))
                         <div class="alert alert-danger">{{ session('error') }}</div>
@@ -20,71 +22,59 @@
                         @csrf
 
                         <div class="form-group">
-            <label class="control-label">Target Audience</label>
-            <div class="form-check">
-              <label class="form-check-label">
-                <input class="form-check-input" type="radio" name="target" value="all" checked onchange="toggleTarget('all')">
-                All Members
-              </label>
-            </div>
-            <div class="form-check">
-              <label class="form-check-label">
-                <input class="form-check-input" type="radio" name="target" value="department" onchange="toggleTarget('department')">
-                Specific Department
-              </label>
-            </div>
-            <div class="form-check">
-              <label class="form-check-label">
-                <input class="form-check-input" type="radio" name="target" value="member" onchange="toggleTarget('member')">
-                Specific Member(s)
-              </label>
-            </div>
-            <div class="form-check">
-              <label class="form-check-label">
-                <input class="form-check-input" type="radio" name="target" value="temporary" onchange="toggleTarget('temporary')">
-                {{ __('Temporary members') }}
-              </label>
-            </div>
-          </div>
+                            <label class="control-label">{{ __('Target Audience') }}</label>
+                            <div class="form-check">
+                                <label class="form-check-label">
+                                    <input class="form-check-input" type="radio" name="target" value="all" {{ old('target', 'all') === 'all' ? 'checked' : '' }} onchange="toggleTarget('all')">
+                                    {{ __('Everyone in the system') }}
+                                </label>
+                            </div>
+                            <small class="form-text text-muted d-block mb-2">{{ __('Sends to church members, guests and temporary members who have a phone number.') }}</small>
+                            <div class="form-check">
+                                <label class="form-check-label">
+                                    <input class="form-check-input" type="radio" name="target" value="department" {{ old('target') === 'department' ? 'checked' : '' }} onchange="toggleTarget('department')">
+                                    {{ __('Specific Department') }}
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <label class="form-check-label">
+                                    <input class="form-check-input" type="radio" name="target" value="member" {{ old('target') === 'member' ? 'checked' : '' }} onchange="toggleTarget('member')">
+                                    {{ __('Specific people') }}
+                                </label>
+                            </div>
+                        </div>
 
-          <div class="form-group" id="department-select" style="display: none;">
-            <label class="control-label">Select Department</label>
-            <select class="form-control" name="department_id">
-              <option value="">-- Choose a Department --</option>
-              @foreach($departments as $dept)
-                <option value="{{ $dept->id }}">{{ $dept->name }}</option>
-              @endforeach
-            </select>
-          </div>
+                        <div class="form-group" id="department-select" style="display: none;">
+                            <label class="control-label">{{ __('Select Department') }}</label>
+                            <select class="form-control" name="department_id">
+                                <option value="">-- {{ __('Choose a Department') }} --</option>
+                                @foreach($departments as $dept)
+                                    <option value="{{ $dept->id }}" {{ (string) old('department_id') === (string) $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-          <div class="form-group" id="member-select" style="display: none;">
-            <label class="control-label">Select Member(s)</label>
-            <select class="form-control" name="member_ids[]" multiple style="height: 150px;">
-              @foreach($members as $m)
-                <option value="{{ $m->id }}">{{ $m->selectOptionLabel() }}</option>
-              @endforeach
-            </select>
-            <small class="form-text text-muted">Hold Ctrl (or Cmd on Mac) to select multiple members.</small>
-          </div>
+                        <div class="form-group" id="member-select" style="display: none;">
+                            <label class="control-label">{{ __('Select people') }}</label>
+                            <select class="form-control" name="recipient_keys[]" multiple style="height: 220px;">
+                                @foreach($people as $person)
+                                    <option value="{{ $person['key'] }}" {{ collect(old('recipient_keys', []))->contains($person['key']) ? 'selected' : '' }}>
+                                        {{ $recipients->optionLabel($person) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <small class="form-text text-muted">{{ __('Church members, guests and temporary members are listed here. Hold Ctrl (or Cmd on Mac) to select more than one.') }}</small>
+                        </div>
 
-          <div class="form-group" id="temporary-select" style="display: none;">
-            <label class="control-label">{{ __('Select temporary member(s)') }}</label>
-            <select class="form-control" name="temporary_member_ids[]" multiple style="height: 150px;">
-              @foreach($temporaryMembers as $m)
-                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->phone_number }})</option>
-              @endforeach
-            </select>
-            <small class="form-text text-muted">{{ __('Hold Ctrl (or Cmd on Mac) to select multiple members.') }}</small>
-          </div>
                         <div class="form-group">
-                            <label class="control-label">Message</label>
+                            <label class="control-label">{{ __('Message') }}</label>
                             <textarea class="form-control" name="message" rows="5" required
-                                placeholder="Type the broadcast SMS content here..."></textarea>
+                                placeholder="{{ __('Type the broadcast SMS content here...') }}">{{ old('message') }}</textarea>
                         </div>
 
                         <div class="form-group mt-4">
                             <button class="btn btn-primary" type="submit"><i
-                                    class="fa fa-fw fa-lg fa-paper-plane"></i>Send Broadcast Now</button>
+                                    class="fa fa-fw fa-lg fa-paper-plane"></i>{{ __('Send Broadcast Now') }}</button>
                         </div>
                     </form>
                 </div>
@@ -94,15 +84,12 @@
 
     @push('scripts')
         <script>
-  function toggleTarget(target) {
-    var deptElem = document.getElementById('department-select');
-    var memberElem = document.getElementById('member-select');
-    var temporaryElem = document.getElementById('temporary-select');
-    
-    deptElem.style.display = target === 'department' ? 'block' : 'none';
-    memberElem.style.display = target === 'member' ? 'block' : 'none';
-    temporaryElem.style.display = target === 'temporary' ? 'block' : 'none';
-  }
-</script>
+            function toggleTarget(target) {
+                document.getElementById('department-select').style.display = target === 'department' ? 'block' : 'none';
+                document.getElementById('member-select').style.display = target === 'member' ? 'block' : 'none';
+            }
+
+            toggleTarget(@json(old('target', 'all')));
+        </script>
     @endpush
 @endsection

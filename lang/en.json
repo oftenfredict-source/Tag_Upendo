@@ -875,5 +875,21 @@
     "Updated a temporary member": "Updated a temporary member",
     "Deleted a temporary member": "Deleted a temporary member",
     "Sent SMS to a temporary member": "Sent SMS to a temporary member",
-    "Sent SMS to temporary members": "Sent SMS to temporary members"
+    "Sent SMS to temporary members": "Sent SMS to temporary members",
+    "Temporary": "Temporary",
+    "Message church members, guests and temporary members at once": "Message church members, guests and temporary members at once",
+    "Compose Bulk Message": "Compose Bulk Message",
+    "Target Audience": "Target Audience",
+    "Everyone in the system": "Everyone in the system",
+    "Sends to church members, guests and temporary members who have a phone number.": "Sends to church members, guests and temporary members who have a phone number.",
+    "Specific Department": "Specific Department",
+    "Specific people": "Specific people",
+    "Select Department": "Select Department",
+    "Choose a Department": "Choose a Department",
+    "Select people": "Select people",
+    "Church members, guests and temporary members are listed here. Hold Ctrl (or Cmd on Mac) to select more than one.": "Church members, guests and temporary members are listed here. Hold Ctrl (or Cmd on Mac) to select more than one.",
+    "Type the broadcast SMS content here...": "Type the broadcast SMS content here...",
+    "Send Broadcast Now": "Send Broadcast Now",
+    "No people with valid phone numbers were found.": "No people with valid phone numbers were found.",
+    "Bulk SMS sent successfully to :count people.": "Bulk SMS sent successfully to :count people."
 }

@@ -875,5 +875,21 @@
     "Updated a temporary member": "Alisasisha mwanachama wa muda",
     "Deleted a temporary member": "Alifuta mwanachama wa muda",
     "Sent SMS to a temporary member": "Alituma SMS kwa mwanachama wa muda",
-    "Sent SMS to temporary members": "Alituma SMS kwa wanachama wa muda"
+    "Sent SMS to temporary members": "Alituma SMS kwa wanachama wa muda",
+    "Temporary": "Wa muda",
+    "Message church members, guests and temporary members at once": "Tuma ujumbe kwa wanachama, wageni na wanachama wa muda kwa pamoja",
+    "Compose Bulk Message": "Andika ujumbe wa pamoja",
+    "Target Audience": "Walengwa",
+    "Everyone in the system": "Wote walio kwenye mfumo",
+    "Sends to church members, guests and temporary members who have a phone number.": "Inatumwa kwa wanachama, wageni na wanachama wa muda wenye namba ya simu.",
+    "Specific Department": "Idara maalum",
+    "Specific people": "Watu maalum",
+    "Select Department": "Chagua idara",
+    "Choose a Department": "Chagua idara",
+    "Select people": "Chagua watu",
+    "Church members, guests and temporary members are listed here. Hold Ctrl (or Cmd on Mac) to select more than one.": "Wanachama, wageni na wanachama wa muda wako hapa. Shikilia Ctrl kuchagua zaidi ya mmoja.",
+    "Type the broadcast SMS content here...": "Andika ujumbe wa SMS hapa...",
+    "Send Broadcast Now": "Tuma sasa",
+    "No people with valid phone numbers were found.": "Hakuna watu wenye namba sahihi za simu.",
+    "Bulk SMS sent successfully to :count people.": "SMS imetumwa kwa watu :count."
 }
